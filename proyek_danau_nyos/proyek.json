@@ -1,0 +1,1076 @@
+{
+  "judul": "Danau yang Membunuh Tanpa Suara",
+  "ukuran": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "vo": "input/vo.mp3",
+  "musik": "auto",
+  "mood_musik": "misteri",
+  "vol_musik": 0.13,
+  "subtitle": true,
+  "gaya_subtitle": "komik",
+  "sfx": true,
+  "fade_masuk": 0.8,
+  "fade_keluar": 1.0,
+  "tokoh": {
+    "ilmuwan": {
+      "dasar": "guru",
+      "kacamata": true,
+      "kemeja": "putih"
+    }
+  },
+  "adegan": [
+    {
+      "latar": "desa_malam",
+      "waktu": "malam",
+      "musik": "malam",
+      "narasi": "Bayangkan sebuah desa yang sedang tertidur pulas",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -320,
+          "z": 0.92
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.12,
+            "dur": 3.0,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "efek": [
+        {
+          "jenis": "vinyet",
+          "kuat": 0.35,
+          "t": 0
+        }
+      ],
+      "transisi": "fade"
+    },
+    {
+      "latar": "dalam_rumah_malam",
+      "waktu": "malam",
+      "musik": "malam",
+      "narasi": "di malam hari.",
+      "kamera": {
+        "awal": {
+          "x": -40,
+          "y": -280,
+          "z": 1.0
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.12,
+            "dur": 2.0,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "efek": [
+        {
+          "jenis": "vinyet",
+          "kuat": 0.4,
+          "t": 0
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 2.94
+    },
+    {
+      "latar": "desa_malam",
+      "waktu": "malam",
+      "musik": "misteri",
+      "narasi": "Tidak ada perang, tidak ada kebakaran, tidak ada suara ledakan besar.",
+      "kamera": {
+        "awal": {
+          "x": -80,
+          "y": -310,
+          "z": 0.96
+        },
+        "gerak": [
+          {
+            "jenis": "pan",
+            "ke": {
+              "x": 80
+            },
+            "dur": 4.2,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "simbol_tanpa_suara",
+          "x": 0,
+          "y": -440,
+          "skala": 1.4,
+          "t": 0.3,
+          "sampai": 5.0,
+          "melayang": 8
+        }
+      ],
+      "efek": [
+        {
+          "jenis": "vinyet",
+          "kuat": 0.35,
+          "t": 0
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 3.86
+    },
+    {
+      "latar": "desa_pagi",
+      "waktu": "pagi",
+      "musik": "sedih",
+      "narasi": "Namun, ketika pagi tiba, sesuatu yang mengerikan telah terjadi.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -320,
+          "z": 1.1
+        },
+        "gerak": [
+          {
+            "jenis": "pull",
+            "ke": {
+              "z": 0.92
+            },
+            "dur": 4.2,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "efek": [
+        {
+          "jenis": "vinyet",
+          "kuat": 0.45,
+          "t": 0
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 8.65
+    },
+    {
+      "latar": "desa_pagi",
+      "waktu": "pagi",
+      "musik": "sedih",
+      "narasi": "Hampir seluruh penduduk di desa tersebut ditemukan meninggal dunia.",
+      "kamera": {
+        "awal": {
+          "x": 90,
+          "y": -290,
+          "z": 1.04
+        },
+        "gerak": [
+          {
+            "jenis": "pan",
+            "ke": {
+              "x": -90
+            },
+            "dur": 4.0,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "teks": [
+        {
+          "isi": "Seluruh Desa Membisu",
+          "gaya": "kapsul",
+          "posisi": "atas",
+          "t": 0.6,
+          "sampai": 4.5,
+          "ukuran": 44,
+          "warna": "abu"
+        }
+      ],
+      "efek": [
+        {
+          "jenis": "vinyet",
+          "kuat": 0.5,
+          "t": 0
+        }
+      ],
+      "transisi": "potong",
+      "mulai": 13.82
+    },
+    {
+      "latar": "desa_pagi",
+      "waktu": "pagi",
+      "musik": "sedih",
+      "narasi": "Bahkan, hewan-hewan di sekitarnya juga mengalami nasib yang sama.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -240,
+          "z": 1.05
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.1,
+            "dur": 3.8,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "hewan_ternak_sunyi",
+          "x": 0,
+          "y": -60,
+          "skala": 1.65,
+          "t": 0,
+          "sampai": 4.5
+        }
+      ],
+      "efek": [
+        {
+          "jenis": "vinyet",
+          "kuat": 0.45,
+          "t": 0
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 17.61
+    },
+    {
+      "latar": "danau_nyos",
+      "waktu": "siang",
+      "musik": "misteri",
+      "narasi": "Yang lebih mengejutkan, penyebabnya ternyata berasal dari sebuah danau.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -310,
+          "z": 0.9
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.18,
+            "dur": 4.0,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "teks": [
+        {
+          "isi": "Penyebabnya: Sebuah Danau",
+          "gaya": "judul",
+          "posisi": "atas",
+          "t": 0.8,
+          "sampai": 4.5,
+          "ukuran": 46,
+          "warna": "biru"
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 21.21
+    },
+    {
+      "latar": "danau_nyos",
+      "waktu": "siang",
+      "musik": "misteri",
+      "narasi": "Peristiwa ini terjadi pada 21 Agustus 1986",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -330,
+          "z": 0.96
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.1,
+            "dur": 3.0,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "peta_kamerun",
+          "x": 0,
+          "y": -340,
+          "skala": 1.5,
+          "t": 0.3,
+          "sampai": 4.0,
+          "melayang": 8
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 25.22
+    },
+    {
+      "latar": "lembah_udara",
+      "waktu": "malam",
+      "musik": "misteri",
+      "narasi": "di Danau Nyos, Kamerun, Afrika.",
+      "kamera": {
+        "awal": {
+          "x": -120,
+          "y": -320,
+          "z": 1.0
+        },
+        "gerak": [
+          {
+            "jenis": "pan",
+            "ke": {
+              "x": 80
+            },
+            "dur": 3.0,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "teks": [
+        {
+          "isi": "Danau Nyos · Kamerun",
+          "gaya": "kapsul",
+          "posisi": "atas",
+          "t": 0.4,
+          "sampai": 3.5,
+          "ukuran": 44,
+          "warna": "kuning"
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 29.65
+    },
+    {
+      "latar": "penampang_nyos",
+      "waktu": "siang",
+      "musik": "tegang",
+      "narasi": "Pada malam itu, Danau Nyos tiba-tiba melepaskan sejumlah besar gas karbon dioksida",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -250,
+          "z": 0.95
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.14,
+            "dur": 4.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "limnic_eruption_plume",
+          "x": 0,
+          "y": -370,
+          "skala": 1.4,
+          "t": 0.3,
+          "sampai": 5.5
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 32.21
+    },
+    {
+      "latar": "penampang_nyos",
+      "waktu": "siang",
+      "musik": "tegang",
+      "narasi": "yang selama bertahun-tahun terperangkap di dasar danau.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -100,
+          "z": 1.02
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.15,
+            "dur": 3.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "teks": [
+        {
+          "isi": "Gas Terperangkap di Dasar Danau",
+          "gaya": "kapsul",
+          "posisi": "atas",
+          "t": 0.5,
+          "sampai": 4.0,
+          "ukuran": 42,
+          "warna": "biru"
+        }
+      ],
+      "transisi": "potong",
+      "mulai": 37.1
+    },
+    {
+      "latar": "lembah_udara",
+      "waktu": "malam",
+      "musik": "tegang",
+      "narasi": "Gas tersebut kemudian bergerak menuruni lembah",
+      "kamera": {
+        "awal": {
+          "x": -100,
+          "y": -260,
+          "z": 0.96
+        },
+        "gerak": [
+          {
+            "jenis": "pan",
+            "ke": {
+              "x": 120
+            },
+            "dur": 3.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "awan_gas_co2",
+          "x": 20,
+          "y": -220,
+          "skala": 1.6,
+          "t": 0,
+          "sampai": 4.5,
+          "melayang": 10
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 40.32
+    },
+    {
+      "latar": "desa_malam",
+      "waktu": "malam",
+      "musik": "tegang",
+      "narasi": "dan menyebar ke wilayah permukiman.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -260,
+          "z": 0.98
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.14,
+            "dur": 3.0,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "awan_gas_co2",
+          "x": -20,
+          "y": -100,
+          "skala": 1.9,
+          "t": 0,
+          "sampai": 4.0,
+          "melayang": 10
+        }
+      ],
+      "efek": [
+        {
+          "jenis": "vinyet",
+          "kuat": 0.45,
+          "t": 0
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 42.9
+    },
+    {
+      "latar": "danau_nyos",
+      "waktu": "malam",
+      "musik": "tegang",
+      "narasi": "Karena karbon dioksida dalam konsentrasi tinggi dapat menggantikan oksigen di udara,",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -330,
+          "z": 0.95
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.1,
+            "dur": 4.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "komparasi_co2_o2",
+          "x": 0,
+          "y": -350,
+          "skala": 1.55,
+          "t": 0.3,
+          "sampai": 6.0,
+          "melayang": 8
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 45.25
+    },
+    {
+      "latar": "dalam_rumah_malam",
+      "waktu": "malam",
+      "musik": "sedih",
+      "narasi": "orang-orang dan hewan yang berada di jalurnya kehilangan kemampuan untuk bernafas.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -280,
+          "z": 0.96
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.15,
+            "dur": 4.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "awan_gas_co2",
+          "x": 0,
+          "y": -110,
+          "skala": 1.7,
+          "t": 0,
+          "sampai": 5.0,
+          "melayang": 8
+        }
+      ],
+      "efek": [
+        {
+          "jenis": "vinyet",
+          "kuat": 0.6,
+          "t": 0
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 50.61
+    },
+    {
+      "latar": "desa_pagi",
+      "waktu": "pagi",
+      "musik": "sedih",
+      "narasi": "Akibat peristiwa tersebut, sekitar 1700 hingga 1800 orang kehilangan nyawa.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -330,
+          "z": 0.96
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.12,
+            "dur": 4.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "kartu_korban",
+          "x": 0,
+          "y": -350,
+          "skala": 1.55,
+          "t": 0.4,
+          "sampai": 6.0,
+          "melayang": 6
+        }
+      ],
+      "efek": [
+        {
+          "jenis": "vinyet",
+          "kuat": 0.55,
+          "t": 0
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 54.94
+    },
+    {
+      "latar": "lab_penelitian",
+      "waktu": "siang",
+      "musik": "misteri",
+      "narasi": "Awalnya, banyak orang tidak memahami apa yang sebenarnya terjadi.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -320,
+          "z": 0.95
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.12,
+            "dur": 3.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "ilmuwan",
+          "x": -150,
+          "y": 0,
+          "ekspresi": "mikir",
+          "pose": "dagu",
+          "bawa": "kertas"
+        }
+      ],
+      "benda": [
+        {
+          "jenis": "tanya",
+          "x": -100,
+          "y": -560,
+          "skala": 1.2,
+          "t": 0.4,
+          "sampai": 4.0,
+          "melayang": 12
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 60.99
+    },
+    {
+      "latar": "danau_nyos",
+      "waktu": "siang",
+      "musik": "misteri",
+      "narasi": "Bagaimana mungkin sebuah danau yang terlihat tenang bisa menyebabkan bencana sebesar itu?",
+      "kamera": {
+        "awal": {
+          "x": -100,
+          "y": -300,
+          "z": 0.94
+        },
+        "gerak": [
+          {
+            "jenis": "pan",
+            "ke": {
+              "x": 100
+            },
+            "dur": 4.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "teks": [
+        {
+          "isi": "Danau Tenang yang Mematikan?",
+          "gaya": "judul",
+          "posisi": "atas",
+          "t": 0.6,
+          "sampai": 5.0,
+          "ukuran": 46,
+          "warna": "biru"
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 64.79
+    },
+    {
+      "latar": "lab_penelitian",
+      "waktu": "siang",
+      "musik": "semangat",
+      "narasi": "Setelah melakukan penelitian, para ilmuwan menemukan bahwa Danau Nyos berada di kawasan vulkanik.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -340,
+          "z": 0.96
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.14,
+            "dur": 4.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "ilmuwan",
+          "x": 120,
+          "y": 0,
+          "ekspresi": "senang",
+          "pose": "tunjuk_atas",
+          "bawa": "buku"
+        }
+      ],
+      "benda": [
+        {
+          "jenis": "bohlam",
+          "x": 120,
+          "y": -560,
+          "skala": 1.15,
+          "t": 1.0,
+          "sampai": 4.5,
+          "melayang": 12
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 69.35
+    },
+    {
+      "latar": "penampang_nyos",
+      "waktu": "siang",
+      "musik": "misteri",
+      "narasi": "Gas karbon dioksida dari dalam bumi perlahan merembes dan terkumpul di dasar danau selama bertahun-tahun.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -40,
+          "z": 1.02
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.15,
+            "dur": 5.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "teks": [
+        {
+          "isi": "Magma Vulkanik → Rembesan Gas CO2",
+          "gaya": "judul",
+          "posisi": "atas",
+          "t": 0.8,
+          "sampai": 6.5,
+          "ukuran": 44,
+          "warna": "kuning"
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 75.11
+    },
+    {
+      "latar": "penampang_nyos",
+      "waktu": "siang",
+      "musik": "tegang",
+      "narasi": "Ketika gas tersebut terlepas secara tiba-tiba, terjadilah fenomena langka yang dikenal sebagai letusan limnik atau limnic eruption.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -280,
+          "z": 0.95
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.12,
+            "dur": 5.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "botol_soda_analogi",
+          "x": 0,
+          "y": -350,
+          "skala": 1.5,
+          "t": 0.3,
+          "sampai": 7.5,
+          "melayang": 8
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 81.2
+    },
+    {
+      "latar": "danau_nyos",
+      "waktu": "siang",
+      "musik": "tegang",
+      "narasi": "Menariknya, peristiwa seperti ini sangat jarang terjadi.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -320,
+          "z": 0.95
+        },
+        "gerak": [
+          {
+            "jenis": "pull",
+            "ke": {
+              "z": 0.88
+            },
+            "dur": 3.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "limnic_eruption_plume",
+          "x": 0,
+          "y": -300,
+          "skala": 1.45,
+          "t": 0,
+          "sampai": 4.0
+        }
+      ],
+      "transisi": "potong",
+      "mulai": 88.82
+    },
+    {
+      "latar": "penampang_nyos",
+      "waktu": "siang",
+      "musik": "semangat",
+      "narasi": "Setelah tragedi tersebut, para ilmuwan memasang sistem pipa khusus",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -240,
+          "z": 0.96
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.12,
+            "dur": 3.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "pipa_degassing",
+          "x": 0,
+          "y": -300,
+          "skala": 1.4,
+          "t": 0,
+          "sampai": 4.5
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 92.06
+    },
+    {
+      "latar": "danau_nyos",
+      "waktu": "siang",
+      "musik": "semangat",
+      "narasi": "untuk mengeluarkan karbon dioksida secara bertahap dari dasar danau agar risiko kejadian serupa dapat dikurangi.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -300,
+          "z": 0.96
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.12,
+            "dur": 5.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "benda": [
+        {
+          "jenis": "pipa_degassing",
+          "x": 0,
+          "y": -160,
+          "skala": 1.45,
+          "t": 0,
+          "sampai": 6.5
+        }
+      ],
+      "teks": [
+        {
+          "isi": "Pipa Degassing: Lepas CO2 Secara Aman",
+          "gaya": "kapsul",
+          "posisi": "atas",
+          "t": 0.6,
+          "sampai": 6.0,
+          "ukuran": 42,
+          "warna": "hijau"
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 95.76
+    },
+    {
+      "latar": "lembah_udara",
+      "waktu": "siang",
+      "musik": "hangat",
+      "narasi": "Dan sampai sekarang, Danau Nyos menjadi salah satu pengingat bahwa alam tidak selalu menunjukkan bahayanya melalui sesuatu yang terlihat.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -300,
+          "z": 0.94
+        },
+        "gerak": [
+          {
+            "jenis": "pull",
+            "ke": {
+              "z": 0.86
+            },
+            "dur": 6.0,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "teks": [
+        {
+          "isi": "Pelajaran dari Danau Nyos",
+          "gaya": "kapsul",
+          "posisi": "atas",
+          "t": 1.0,
+          "sampai": 6.5,
+          "ukuran": 44,
+          "warna": "biru"
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 101.95
+    },
+    {
+      "latar": "danau_nyos",
+      "waktu": "siang",
+      "musik": "hangat",
+      "narasi": "Karena terkadang, ancaman terbesar justru datang dari sesuatu yang tidak bisa kita lihat.",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -320,
+          "z": 1.04
+        },
+        "gerak": [
+          {
+            "jenis": "pull",
+            "ke": {
+              "z": 0.9
+            },
+            "dur": 4.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "teks": [
+        {
+          "isi": "Ancaman yang Tidak Terlihat",
+          "gaya": "judul",
+          "posisi": "atas",
+          "t": 0.8,
+          "sampai": 5.0,
+          "ukuran": 46,
+          "warna": "biru"
+        }
+      ],
+      "efek": [
+        {
+          "jenis": "vinyet",
+          "kuat": 0.35,
+          "t": 0
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 109.58
+    },
+    {
+      "latar": "danau_nyos",
+      "waktu": "siang",
+      "musik": "hangat",
+      "narasi": "Temukan berbagai fakta menarik dan kisah luar biasa lainnya hanya di Enigmapedia!",
+      "kamera": {
+        "awal": {
+          "x": 0,
+          "y": -330,
+          "z": 0.92
+        },
+        "gerak": [
+          {
+            "jenis": "push",
+            "kali": 1.1,
+            "dur": 4.5,
+            "t": 0,
+            "ease": "io"
+          }
+        ]
+      },
+      "tokoh": [],
+      "teks": [
+        {
+          "isi": "ENIGMAPEDIA",
+          "gaya": "kata_besar",
+          "posisi": "tengah",
+          "t": 0.6,
+          "sampai": 4.5,
+          "ukuran": 72,
+          "warna": "kuning"
+        }
+      ],
+      "transisi": "fade",
+      "mulai": 115.02
+    }
+  ]
+}

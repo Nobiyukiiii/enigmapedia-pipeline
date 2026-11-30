@@ -1,0 +1,95 @@
+{
+ "durasi": 111.62551,
+ "fps": 30,
+ "ukuran": [
+  1080,
+  1920
+ ],
+ "vo": "d:\\Video\\doorway_effect_v3\\input/vo_smooth.mp3",
+ "adegan": [
+  {
+   "mulai": 0.0,
+   "selesai": 8.829,
+   "latar": "meja_makan",
+   "musik": "santai"
+  },
+  {
+   "mulai": 8.829,
+   "selesai": 20.736,
+   "latar": "kamar",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 20.736,
+   "selesai": 28.506,
+   "latar": "ruang_belajar",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 28.506,
+   "selesai": 34.984,
+   "latar": "polos",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 34.984,
+   "selesai": 43.336,
+   "latar": "ruang_keluarga",
+   "musik": "santai"
+  },
+  {
+   "mulai": 43.336,
+   "selesai": 56.235,
+   "latar": "kamar",
+   "musik": "santai"
+  },
+  {
+   "mulai": 56.235,
+   "selesai": 62.753,
+   "latar": "rumah_depan",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 62.753,
+   "selesai": 71.119,
+   "latar": "kamar",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 71.119,
+   "selesai": 78.182,
+   "latar": "kelas",
+   "musik": "semangat"
+  },
+  {
+   "mulai": 78.182,
+   "selesai": 85.043,
+   "latar": "ruang_belajar",
+   "musik": "semangat"
+  },
+  {
+   "mulai": 85.043,
+   "selesai": 94.984,
+   "latar": "polos",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 94.984,
+   "selesai": 102.332,
+   "latar": "kamar",
+   "musik": "hangat"
+  },
+  {
+   "mulai": 102.332,
+   "selesai": 109.064,
+   "latar": "padang",
+   "musik": "hangat"
+  },
+  {
+   "mulai": 109.064,
+   "selesai": 111.626,
+   "latar": "padang",
+   "musik": "hangat"
+  }
+ ]
+}

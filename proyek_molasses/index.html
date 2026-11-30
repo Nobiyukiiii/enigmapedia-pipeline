@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Enigmapedia - Banjir Molase Boston</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0e; overflow: hidden; display: flex; justify-content: center; align-items: center; width: 100vw; height: 100vh; }
+  canvas { width: 1080px; height: 1920px; background: #000; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+window.DUR = 75.96;
+window.READY = false;
+
+let WORDS = [];
+fetch('input/words.json').then(r => r.json()).then(data => {
+  WORDS = data;
+  window.READY = true;
+}).catch(err => {
+  console.warn("Could not load words.json, fallback running", err);
+  window.READY = true;
+});
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 1080, H = 1920;
+
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; }
+function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+function pseudo(seed) {
+  let x = Math.sin(seed * 9999) * 10000;
+  return x - Math.floor(x);
+}
+
+// -------------------------------------------------------------
+// 1. CHARACTER DRAWING (Bean-head 2D toon, plum ink outline)
+// -------------------------------------------------------------
+function drawBeanChar(ctx, x, y, scale, opts = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  const plum = '#241726';
+  const skin = '#f5eedb';
+  const coat = opts.bodyColor || '#364052';
+  const hat = opts.hat || 'flat';
+  const face = opts.face || 'calm';
+  const trapped = opts.trapped || 0;
+
+  // Ground shadow
+  if (trapped < 0.8) {
+    ctx.beginPath();
+    ctx.ellipse(0, 10, 52, 14, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15, 10, 20, 0.45)';
+    ctx.fill();
+  }
+
+  // Legs & Shoes
+  ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = plum;
+  ctx.fillStyle = '#1e1c1e';
+
+  if (opts.running) {
+    let legPhase = opts.legPhase || 0;
+    let l1 = Math.sin(legPhase) * 36;
+    let l2 = -Math.sin(legPhase) * 36;
+    ctx.beginPath();
+    ctx.moveTo(-16, -45);
+    ctx.quadraticCurveTo(-26 + l1*0.5, -20, -20 + l1, 5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(16, -45);
+    ctx.quadraticCurveTo(26 + l2*0.5, -20, 20 + l2, 5);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(-16, -45);
+    ctx.lineTo(-18, 5);
+    ctx.moveTo(16, -45);
+    ctx.lineTo(18, 5);
+    ctx.stroke();
+  }
+
+  // Shoes
+  ctx.beginPath();
+  ctx.ellipse(-20, 7, 15, 7, 0, 0, Math.PI*2);
+  ctx.ellipse(20, 7, 15, 7, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Torso / Coat
+  ctx.beginPath();
+  ctx.roundRect(-32, -120, 64, 82, [18, 18, 10, 10]);
+  ctx.fillStyle = coat;
+  ctx.fill();
+  ctx.lineWidth = 7;
+  ctx.stroke();
+
+  // Scarf or Collar
+  ctx.beginPath();
+  ctx.moveTo(-20, -115);
+  ctx.lineTo(0, -92);
+  ctx.lineTo(20, -115);
+  ctx.strokeStyle = '#b83b32';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  // Arms
+  ctx.strokeStyle = plum;
+  ctx.lineWidth = 8;
+  if (opts.brush) {
+    ctx.beginPath();
+    ctx.moveTo(25, -110);
+    ctx.lineTo(55, -80);
+    ctx.lineTo(85, -110);
+    ctx.stroke();
+    ctx.strokeStyle = '#c48b4c';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(85, -110); ctx.lineTo(110, -125); ctx.stroke();
+    ctx.fillStyle = '#4a2511';
+    ctx.beginPath(); ctx.arc(112, -126, 9, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = plum;
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(-25, -110); ctx.lineTo(-45, -85); ctx.lineTo(-25, -65); ctx.stroke();
+  } else if (opts.holdingSpoon) {
+    // Left arm on waist
+    ctx.beginPath(); ctx.moveTo(-25, -110); ctx.lineTo(-45, -80); ctx.lineTo(-25, -60); ctx.stroke();
+    // Right arm holding spoon in front
+    ctx.beginPath(); ctx.moveTo(25, -110); ctx.lineTo(60, -95); ctx.lineTo(75, -120); ctx.stroke();
+    // Spoon
+    ctx.strokeStyle = '#a4b2c1'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(75, -120); ctx.lineTo(115, -130); ctx.stroke();
+    ctx.fillStyle = '#a4b2c1';
+    ctx.beginPath(); ctx.ellipse(125, -132, 14, 8, -0.2, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    // Syrup drop from spoon
+    ctx.fillStyle = '#4a210d';
+    ctx.beginPath(); ctx.ellipse(125, -110 + (opts.dropPhase || 0) * 45, 6, 10, 0, 0, Math.PI*2); ctx.fill();
+  } else if (face === 'shock') {
+    ctx.beginPath(); ctx.moveTo(-28, -110); ctx.lineTo(-58, -145); ctx.lineTo(-48, -170); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(28, -110); ctx.lineTo(58, -145); ctx.lineTo(48, -170); ctx.stroke();
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(-48, -172, 8, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(48, -172, 8, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-25, -110); ctx.lineTo(-38, -65); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(25, -110); ctx.lineTo(38, -65); ctx.stroke();
+  }
+
+  // Trapped molasses puddle
+  if (trapped > 0) {
+    ctx.fillStyle = '#3a1b0c';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 80 * trapped, 28 * trapped, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Bean Head (h/w ratio ~0.94)
+  ctx.beginPath();
+  ctx.moveTo(0, -212);
+  ctx.bezierCurveTo(44, -212, 50, -170, 44, -135);
+  ctx.bezierCurveTo(38, -120, -38, -120, -44, -135);
+  ctx.bezierCurveTo(-50, -170, -44, -212, 0, -212);
+  ctx.fillStyle = skin;
+  ctx.fill();
+  ctx.strokeStyle = plum;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+
+  // Face features
+  ctx.fillStyle = plum;
+  if (face === 'shock') {
+    ctx.beginPath(); ctx.ellipse(-15, -165, 8, 12, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(15, -165, 8, 12, 0, 0, Math.PI*2); ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-24, -186); ctx.quadraticCurveTo(-15, -196, -6, -186); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, -186); ctx.quadraticCurveTo(15, -196, 24, -186); ctx.stroke();
+    ctx.fillStyle = '#a62d26';
+    ctx.beginPath(); ctx.ellipse(0, -140, 14, 18, 0, 0, Math.PI*2); ctx.fill();
+    ctx.lineWidth = 4; ctx.stroke();
+  } else if (face === 'curious') {
+    ctx.beginPath(); ctx.arc(-14, -162, 5.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(14, -162, 5.5, 0, Math.PI*2); ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-22, -176); ctx.lineTo(-6, -178); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, -184); ctx.lineTo(24, -174); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-8, -142); ctx.quadraticCurveTo(0, -148, 10, -140); ctx.stroke();
+  } else if (face === 'smell') {
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(-14, -162, 7, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(14, -162, 7, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -154); ctx.lineTo(-4, -148); ctx.lineTo(2, -148); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -142, 11, 0.1*Math.PI, 0.9*Math.PI); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.ellipse(-14, -162, 5, 7, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(14, -162, 5, 7, 0, 0, Math.PI*2); ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-20, -174); ctx.lineTo(-8, -176); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, -176); ctx.lineTo(20, -174); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-8, -142); ctx.lineTo(8, -142); ctx.stroke();
+  }
+
+  // Hat
+  if (hat === 'flat') {
+    ctx.fillStyle = '#5c4b3a';
+    ctx.strokeStyle = plum;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(0, -206, 54, 17, -0.05, 0, Math.PI*2);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3a2d21';
+    ctx.beginPath();
+    ctx.ellipse(14, -197, 30, 8, 0.15, 0, Math.PI);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#222';
+    ctx.beginPath(); ctx.arc(0, -215, 5, 0, Math.PI*2); ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// -------------------------------------------------------------
+// 2. BOSTON COBBLESTONE & BRICK ENVIRONMENT
+// -------------------------------------------------------------
+function drawCobblestoneGround(ctx, horizonY) {
+  let grad = ctx.createLinearGradient(0, horizonY, 0, H);
+  grad.addColorStop(0, '#55514c');
+  grad.addColorStop(0.5, '#403b36');
+  grad.addColorStop(1, '#2a2623');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, horizonY, W, H - horizonY);
+
+  ctx.strokeStyle = 'rgba(20, 16, 14, 0.55)';
+  ctx.lineWidth = 4;
+  for (let x = -400; x <= W + 400; x += 120) {
+    ctx.beginPath();
+    ctx.moveTo(W/2 + (x - W/2) * 0.12, horizonY);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (let y = horizonY + 25; y < H; y += Math.pow((y - horizonY) * 0.28, 1.25) + 15) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+}
+
+function drawBostonBuildings(ctx, baseY, scrollX = 0, scale = 1) {
+  ctx.save();
+  ctx.translate(scrollX, 0);
+
+  const houses = [
+    { x: -120, w: 270, h: 580, col: '#873d32', roof: '#443b37' },
+    { x: 170,  w: 230, h: 490, col: '#a3503b', roof: '#35302c' },
+    { x: 420,  w: 330, h: 640, col: '#75342a', roof: '#4d433f' },
+    { x: 770,  w: 250, h: 520, col: '#9c4c39', roof: '#3d3734' },
+    { x: 1040, w: 290, h: 600, col: '#82382c', roof: '#443b37' },
+  ];
+
+  houses.forEach(b => {
+    let topY = baseY - b.h * scale;
+    let bW = b.w * scale;
+    ctx.fillStyle = b.col;
+    ctx.fillRect(b.x, topY, bW, b.h * scale);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#050505';
+    ctx.strokeRect(b.x, topY, bW, b.h * scale);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.14)';
+    for (let by = topY + 40; by < baseY; by += 35 * scale) {
+      ctx.fillRect(b.x, by, bW, 4);
+    }
+
+    ctx.fillStyle = '#ffd175';
+    ctx.strokeStyle = '#1b1716';
+    ctx.lineWidth = 4;
+    for (let wy = topY + 50 * scale; wy < baseY - 80 * scale; wy += 80 * scale) {
+      for (let wx = b.x + 35 * scale; wx < b.x + bW - 45 * scale; wx += 60 * scale) {
+        ctx.fillRect(wx, wy, 35 * scale, 48 * scale);
+        ctx.strokeRect(wx, wy, 35 * scale, 48 * scale);
+        ctx.beginPath();
+        ctx.moveTo(wx + 17 * scale, wy); ctx.lineTo(wx + 17 * scale, wy + 48 * scale);
+        ctx.moveTo(wx, wy + 24 * scale); ctx.lineTo(wx + 35 * scale, wy + 24 * scale);
+        ctx.stroke();
+      }
+    }
+
+    ctx.fillStyle = b.roof;
+    ctx.fillRect(b.x - 10, topY - 18, bW + 20, 20);
+    ctx.strokeRect(b.x - 10, topY - 18, bW + 20, 20);
+  });
+
+  ctx.restore();
+}
+
+// -------------------------------------------------------------
+// 3. SPECIALIZED NARRATIVE ASSETS
+// -------------------------------------------------------------
+function drawFireHouse(ctx, x, y, scale, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // House body burning
+  ctx.fillStyle = '#4a2822';
+  ctx.fillRect(-140, -220, 280, 220);
+  ctx.strokeStyle = '#050505';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(-140, -220, 280, 220);
+
+  // Roof
+  ctx.beginPath();
+  ctx.moveTo(-160, -220); ctx.lineTo(0, -320); ctx.lineTo(160, -220); ctx.closePath();
+  ctx.fillStyle = '#2d1b18'; ctx.fill(); ctx.stroke();
+
+  // Fire Flames leaping out
+  for (let i = 0; i < 9; i++) {
+    let fx = -120 + i * 30;
+    let fh = 120 + Math.sin(t * 15 + i * 2) * 50;
+    let grad = ctx.createLinearGradient(fx, -220, fx, -220 - fh);
+    grad.addColorStop(0, '#ffcc00');
+    grad.addColorStop(0.5, '#ff4400');
+    grad.addColorStop(1, 'rgba(180, 20, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(fx - 20, -220);
+    ctx.quadraticCurveTo(fx + Math.sin(t*10 + i)*20, -220 - fh*0.6, fx, -220 - fh);
+    ctx.quadraticCurveTo(fx + 20, -220 - fh*0.6, fx + 20, -220);
+    ctx.fill();
+  }
+
+  // Smoke puffs
+  ctx.fillStyle = 'rgba(40, 35, 45, 0.7)';
+  for (let s = 0; s < 5; s++) {
+    let sy = -320 - s * 45 - (t * 50) % 150;
+    let sx = Math.sin(s + t*3) * 35;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 35 + s * 10, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawStormWeather(ctx, t) {
+  // Dark stormy clouds
+  ctx.fillStyle = 'rgba(25, 30, 42, 0.9)';
+  for (let c = 0; c < 7; c++) {
+    let cx = c * 180 - 40;
+    let cy = 250 + Math.sin(c + t*2) * 20;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 140, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Rain streaks
+  ctx.strokeStyle = 'rgba(180, 210, 255, 0.45)';
+  ctx.lineWidth = 3;
+  for (let r = 0; r < 35; r++) {
+    let rx = (pseudo(r * 12) * W * 1.2 + t * 400) % (W + 200) - 100;
+    let ry = (pseudo(r * 45) * H * 0.8 + t * 900) % (H * 0.7) + 200;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx - 25, ry + 60);
+    ctx.stroke();
+  }
+
+  // Lightning flash (every 1.8s)
+  if ((t % 1.8) < 0.12) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.fillRect(0, 0, W, H);
+    // Jagged lightning bolt
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(W*0.6, 100);
+    ctx.lineTo(W*0.55, 350);
+    ctx.lineTo(W*0.62, 420);
+    ctx.lineTo(W*0.52, 700);
+    ctx.stroke();
+  }
+}
+
+function drawGiantTank(ctx, cx, cy, radius, height, leakProgress = 0, paintProgress = 0, explode = 0) {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  const plum = '#0d0d0f';
+  let tankColor = paintProgress > 0 ? '#5c3321' : '#4e565c';
+
+  if (explode > 0) {
+    let expR = radius * (1 + explode * 2.8);
+    let grad = ctx.createRadialGradient(0, -height*0.5, 20, 0, -height*0.5, expR);
+    grad.addColorStop(0, '#fff4cc');
+    grad.addColorStop(0.2, '#ffaa33');
+    grad.addColorStop(0.5, '#bd3e13');
+    grad.addColorStop(0.8, '#4a1705');
+    grad.addColorStop(1, 'rgba(30,10,5,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, -height*0.5, expR, 0, Math.PI*2);
+    ctx.fill();
+
+    // Steel plates flying apart
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = plum;
+    for (let i = 0; i < 18; i++) {
+      let ang = i * (Math.PI*2 / 18) + explode * 0.8;
+      let dist = radius * (0.8 + explode * 3.8 * (1 + pseudo(i)*0.8));
+      let px = Math.cos(ang) * dist;
+      let py = -height*0.5 + Math.sin(ang) * dist * 0.8;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(ang + explode*4);
+      ctx.fillStyle = '#3a3f45';
+      ctx.fillRect(-35, -45, 70, 90);
+      ctx.strokeRect(-35, -45, 70, 90);
+      ctx.restore();
+    }
+  } else {
+    // Tank shadow
+    ctx.beginPath();
+    ctx.ellipse(0, 10, radius * 1.15, radius * 0.35, 0, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(10, 8, 12, 0.55)';
+    ctx.fill();
+
+    // Tank Body
+    let tankGrad = ctx.createLinearGradient(-radius, 0, radius, 0);
+    if (paintProgress > 0) {
+      tankGrad.addColorStop(0, '#381e13');
+      tankGrad.addColorStop(0.3, '#5c3321');
+      tankGrad.addColorStop(0.7, '#6b3c27');
+      tankGrad.addColorStop(1, '#2c170d');
+    } else {
+      tankGrad.addColorStop(0, '#2e3338');
+      tankGrad.addColorStop(0.25, '#4e565c');
+      tankGrad.addColorStop(0.65, '#68727a');
+      tankGrad.addColorStop(1, '#1e2226');
+    }
+
+    ctx.fillStyle = tankGrad;
+    ctx.fillRect(-radius, -height, radius * 2, height);
+    ctx.strokeStyle = plum;
+    ctx.lineWidth = 7;
+    ctx.strokeRect(-radius, -height, radius * 2, height);
+
+    // Rivet Seams & Steel Rings
+    ctx.strokeStyle = 'rgba(10, 10, 15, 0.7)';
+    ctx.lineWidth = 4;
+    for (let r = 1; r < 5; r++) {
+      let ry = -height + (height / 5) * r;
+      ctx.beginPath();
+      ctx.moveTo(-radius, ry);
+      ctx.lineTo(radius, ry);
+      ctx.stroke();
+
+      ctx.fillStyle = '#111';
+      for (let rx = -radius + 30; rx < radius; rx += 45) {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 3.5, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+
+    // Leaks of dark molasses
+    if (leakProgress > 0) {
+      ctx.fillStyle = '#261108';
+      ctx.strokeStyle = '#261108';
+      for (let l = 0; l < 9; l++) {
+        let lx = -radius + 40 + l * (radius * 1.8 / 9);
+        let startH = -height + 120 + (l % 3) * 80;
+        let flowLen = Math.min(height - 120, leakProgress * (height + 50) * (0.6 + (l%4)*0.2));
+        
+        ctx.lineWidth = 6 + (l % 3) * 3;
+        ctx.beginPath();
+        ctx.moveTo(lx, startH);
+        ctx.quadraticCurveTo(lx + (l%2==0?10:-10), startH + flowLen*0.5, lx + (l%2==0?4:-4), startH + flowLen);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(lx + (l%2==0?4:-4), startH + flowLen, 8, 12, 0, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+
+    // Tank Roof
+    ctx.beginPath();
+    ctx.ellipse(0, -height, radius, radius * 0.22, 0, 0, Math.PI*2);
+    ctx.fillStyle = paintProgress > 0 ? '#482516' : '#3f464c';
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.fillStyle = '#e0d5be';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("PURITY DISTILLING CO.", 0, -height + 60);
+    ctx.font = '18px sans-serif';
+    ctx.fillText("BOSTON NORTH END TANK - 1919", 0, -height + 90);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawMolassesWave(ctx, progress, waveHeight = 650) {
+  ctx.save();
+  let curY = H - waveHeight * clamp(progress, 0, 1);
+
+  let waveGrad = ctx.createLinearGradient(0, curY - 120, 0, H);
+  waveGrad.addColorStop(0, '#5a2d14');
+  waveGrad.addColorStop(0.15, '#3b1b0b');
+  waveGrad.addColorStop(0.5, '#241006');
+  waveGrad.addColorStop(1, '#110602');
+
+  ctx.fillStyle = waveGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  ctx.lineTo(0, curY + 80);
+
+  for (let x = 0; x <= W; x += 30) {
+    let curl = Math.sin((x / W) * Math.PI) * 140;
+    let waveUndulation = Math.sin(x * 0.02 + progress * 8) * 35;
+    let y = curY - curl + waveUndulation;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = '#824522';
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255, 200, 140, 0.28)';
+  for (let i = 0; i < 7; i++) {
+    let sx = 80 + i * 140;
+    let sy = curY + 60 + Math.sin(i * 1.5 + progress * 6) * 40;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 55, 14, -0.15, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Debris
+  ctx.fillStyle = '#1b120c';
+  ctx.strokeStyle = '#050505';
+  ctx.lineWidth = 5;
+  for (let d = 0; d < 5; d++) {
+    let dx = 120 + d * 180 + Math.sin(progress*3 + d)*50;
+    let dy = curY + 140 + d * 60;
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.rotate(progress * 2 + d);
+    ctx.beginPath();
+    ctx.roundRect(-25, -35, 50, 70, 10);
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#8a6e55';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-25, -20, 50, 40);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawPhysicsDiagram(ctx, progress) {
+  ctx.save();
+  ctx.translate(W/2, 600);
+
+  ctx.fillStyle = 'rgba(16, 26, 42, 0.94)';
+  ctx.strokeStyle = '#4380b8';
+  ctx.lineWidth = 6;
+  ctx.roundRect(-460, -320, 920, 640, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(67, 128, 184, 0.25)';
+  ctx.lineWidth = 2;
+  for (let x = -440; x <= 440; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, -300); ctx.lineTo(x, 300); ctx.stroke();
+  }
+  for (let y = -300; y <= 300; y += 40) {
+    ctx.beginPath(); ctx.moveTo(-440, y); ctx.lineTo(440, y); ctx.stroke();
+  }
+
+  ctx.fillStyle = '#61b0ff';
+  ctx.font = 'bold 32px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText("DINAMIKA FLUIDA NON-NEWTONIAN", 0, -260);
+
+  // Water
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillText("AIR BIASA (Viskositas Rendah)", -220, -210);
+  ctx.strokeStyle = '#38a3ff';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(-360, -180, 280, 260);
+  ctx.fillStyle = '#4aa3f0';
+  ctx.fillRect(-358, -40, 276, 118);
+  ctx.fillStyle = '#c7e6ff';
+  ctx.font = '20px sans-serif';
+  ctx.fillText("Densitas: 1.0 g/cm³", -220, 120);
+  ctx.fillText("Mengalir encer", -220, 150);
+
+  // Molasses
+  ctx.fillStyle = '#ffcf70';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillText("MOLASE PANAS (Viskositas Ekstrem)", 220, -210);
+  ctx.strokeStyle = '#d47b2c';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(80, -180, 280, 260);
+  ctx.fillStyle = '#5c2a12';
+  ctx.fillRect(82, -120, 276, 198);
+  ctx.fillStyle = '#ffdfa3';
+  ctx.font = '20px sans-serif';
+  ctx.fillText("Densitas: 1.4 g/cm³ (+40% LEBIH BERAT)", 220, 120);
+  ctx.fillText("Massa: 12.000 Ton Gaya Hantam!", 220, 150);
+
+  // Arrow
+  let pLen = clamp(progress * 2, 0, 1);
+  ctx.strokeStyle = '#ff382e';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(-350, 220);
+  ctx.lineTo(-350 + 700 * pLen, 220);
+  ctx.stroke();
+  if (pLen > 0.1) {
+    ctx.fillStyle = '#ff382e';
+    ctx.beginPath();
+    let ax = -350 + 700 * pLen;
+    ctx.moveTo(ax, 205);
+    ctx.lineTo(ax + 24, 220);
+    ctx.lineTo(ax, 235);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ff5c54';
+  ctx.font = 'bold 30px sans-serif';
+  ctx.fillText("KECEPATAN TSUNAMI: 56 KM/JAM (15.5 m/s)", 0, 270);
+
+  ctx.restore();
+}
+
+// -------------------------------------------------------------
+// 4. SUBTITLES WITH ACCURATE WORD HIGHLIGHT
+// -------------------------------------------------------------
+function drawSubtitles(ctx, t) {
+  if (!WORDS || WORDS.length === 0) return;
+
+  let activeIndex = -1;
+  for (let i = 0; i < WORDS.length; i++) {
+    if (t >= WORDS[i].s && t <= WORDS[i].e) {
+      activeIndex = i;
+      break;
+    }
+  }
+
+  if (activeIndex === -1) {
+    for (let i = 0; i < WORDS.length; i++) {
+      if (t >= WORDS[i].s - 0.15 && t <= WORDS[i].e + 0.35) {
+        activeIndex = i;
+        break;
+      }
+    }
+  }
+
+  if (activeIndex === -1) return;
+
+  // Window of words around active
+  let windowSize = 4;
+  let startIdx = Math.max(0, activeIndex - 1);
+  let endIdx = Math.min(WORDS.length, startIdx + windowSize);
+
+  let slice = WORDS.slice(startIdx, endIdx);
+
+  ctx.save();
+  ctx.font = 'bold 44px "Poppins", "Nunito", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  let subY = 1620; // Safe area bottom
+
+  let totalW = 0;
+  let wordWidths = slice.map(w => {
+    let mw = ctx.measureText(w.w).width + 20;
+    totalW += mw;
+    return mw;
+  });
+
+  // Background pill
+  ctx.fillStyle = 'rgba(10, 10, 14, 0.82)';
+  ctx.beginPath();
+  ctx.roundRect(W/2 - totalW/2 - 25, subY - 45, totalW + 50, 90, 45);
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.stroke();
+
+  let curX = W/2 - totalW/2;
+  slice.forEach((w, idx) => {
+    let wordW = wordWidths[idx];
+    let isCurrent = (startIdx + idx) === activeIndex;
+    let wx = curX + wordW / 2;
+
+    if (isCurrent) {
+      ctx.fillStyle = '#ffea3b';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 7;
+      ctx.strokeText(w.w, wx, subY);
+      ctx.fillText(w.w, wx, subY);
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 5;
+      ctx.strokeText(w.w, wx, subY);
+      ctx.fillText(w.w, wx, subY);
+    }
+    curX += wordW;
+  });
+
+  ctx.restore();
+}
+
+// -------------------------------------------------------------
+// 5. MASTER RENDER WITH 50+ DYNAMIC VISUAL BEATS
+// -------------------------------------------------------------
+window.render = function(t) {
+  ctx.fillStyle = '#111317';
+  ctx.fillRect(0, 0, W, H);
+
+  // ===========================================================
+  // BEAT 1 & 2: HOOK (0.0s - 4.44s)
+  // "Bencana paling aneh dan mematikan dalam sejarah kota ini bukan disebabkan oleh api..."
+  // ===========================================================
+  if (t < 4.44) {
+    let st = t;
+    let zoom = 1 + st * 0.025;
+    ctx.save();
+    ctx.translate(W/2, H/2); ctx.scale(zoom, zoom); ctx.translate(-W/2, -H/2);
+
+    let skyGrad = ctx.createLinearGradient(0, 0, 0, 1100);
+    skyGrad.addColorStop(0, '#2d4059');
+    skyGrad.addColorStop(0.6, '#ea5455');
+    skyGrad.addColorStop(1, '#ffb36b');
+    ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, 1100);
+
+    drawBostonBuildings(ctx, 1100, -st * 15, 1);
+    drawCobblestoneGround(ctx, 1100);
+
+    drawBeanChar(ctx, 380, 1420, 1.35, { face: 'calm', hat: 'flat', bodyColor: '#2b3a4a' });
+    drawBeanChar(ctx, 720, 1430, 1.25, { face: 'calm', hat: 'none', bodyColor: '#5c3a4a' });
+
+    // Header Card
+    ctx.fillStyle = 'rgba(15, 12, 18, 0.88)';
+    ctx.roundRect(W/2 - 380, 220, 760, 130, 20);
+    ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#d49b52'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 42px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("KOTA BOSTON, 1919", W/2, 275);
+    ctx.fillStyle = '#ffcf70'; ctx.font = '28px sans-serif';
+    ctx.fillText("Bencana Paling Aneh Dalam Sejarah", W/2, 320);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 3: "...api..." (4.44s - 5.16s)
+  // Cutaway to roaring fire house!
+  // ===========================================================
+  else if (t >= 4.44 && t < 5.16) {
+    let st = t - 4.44;
+    ctx.save();
+    ctx.fillStyle = '#1a0d0a'; ctx.fillRect(0, 0, W, H);
+    drawCobblestoneGround(ctx, 1200);
+
+    drawFireHouse(ctx, W/2, 1200, 1.8, st);
+
+    // Callout
+    ctx.fillStyle = '#ff4400';
+    ctx.beginPath(); ctx.roundRect(W/2 - 250, 260, 500, 90, 18); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("BUKAN KARENA API!", W/2, 320);
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 4: "...atau badai," (5.16s - 6.12s)
+  // Storm clouds + lightning flash
+  // ===========================================================
+  else if (t >= 5.16 && t < 6.12) {
+    let st = t - 5.16;
+    ctx.save();
+    ctx.fillStyle = '#1c2430'; ctx.fillRect(0, 0, W, H);
+    drawBostonBuildings(ctx, 1200, 0, 1);
+    drawCobblestoneGround(ctx, 1200);
+
+    drawStormWeather(ctx, st);
+
+    ctx.fillStyle = '#3a86ff';
+    ctx.beginPath(); ctx.roundRect(W/2 - 250, 260, 500, 90, 18); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("BUKAN KARENA BADAI!", W/2, 320);
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 5: "melainkan..." (6.12s - 7.64s)
+  // Ominous rising brown shadow over terrified citizen
+  // ===========================================================
+  else if (t >= 6.12 && t < 7.64) {
+    let st = t - 6.12;
+    ctx.save();
+    let sky = ctx.createLinearGradient(0, 0, 0, 1100);
+    sky.addColorStop(0, '#5a3d28'); sky.addColorStop(1, '#ffc078');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 1100);
+    drawBostonBuildings(ctx, 1100, 0, 1);
+    drawCobblestoneGround(ctx, 1100);
+
+    // Ominous shadow rising from bottom
+    ctx.fillStyle = 'rgba(25, 10, 4, 0.75)';
+    ctx.fillRect(0, 1100 - st * 400, W, H);
+
+    drawBeanChar(ctx, W/2, 1420, 1.4, { face: 'shock', hat: 'flat' });
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 6: "tsunami sirup gula setinggi dua lantai rumah." (7.64s - 11.88s)
+  // Massive wave towering over 2-storey house!
+  // ===========================================================
+  else if (t >= 7.64 && t < 11.88) {
+    let st = t - 7.64;
+    let waveProg = st / 4.2;
+    ctx.save();
+    let shake = Math.sin(st * 40) * 10 * clamp(waveProg, 0, 1);
+    ctx.translate(shake, -shake);
+
+    let sky = ctx.createLinearGradient(0, 0, 0, 1100);
+    sky.addColorStop(0, '#361b11'); sky.addColorStop(1, '#e76f51');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 1100);
+
+    drawBostonBuildings(ctx, 1100, 0, 1);
+    drawCobblestoneGround(ctx, 1100);
+
+    drawMolassesWave(ctx, waveProg, 1150);
+
+    let legPh = st * 20;
+    drawBeanChar(ctx, 780 + Math.sin(st*8)*10, 1420, 1.4, { face: 'shock', hat: 'flat', running: true, legPhase: legPh });
+
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath(); ctx.roundRect(W/2 - 360, 240, 720, 100, 20); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("TSUNAMI SIRUP GULA 8 METER!", W/2, 305);
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 7: "Tahun 1919 di Boston," (11.88s - 14.46s)
+  // Boston Harbour vintage industrial waterfront
+  // ===========================================================
+  else if (t >= 11.88 && t < 14.46) {
+    let st = t - 11.88;
+    ctx.save();
+    let sky = ctx.createLinearGradient(0, 0, 0, 1000);
+    sky.addColorStop(0, '#4b79a1'); sky.addColorStop(1, '#e9ecef');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 1100);
+
+    // Ocean water
+    let sea = ctx.createLinearGradient(0, 1000, 0, 1300);
+    sea.addColorStop(0, '#2b5876'); sea.addColorStop(1, '#4e4376');
+    ctx.fillStyle = sea; ctx.fillRect(0, 1000, W, 300);
+
+    // Steamships in harbour
+    ctx.fillStyle = '#222';
+    ctx.fillRect(150, 960, 320, 70);
+    ctx.fillRect(280, 880, 25, 80); // smokestack
+    ctx.fillStyle = 'rgba(80,80,80,0.6)';
+    ctx.beginPath(); ctx.arc(292, 850, 30, 0, Math.PI*2); ctx.fill();
+
+    drawCobblestoneGround(ctx, 1250);
+
+    // Info card
+    ctx.fillStyle = 'rgba(15, 20, 30, 0.88)';
+    ctx.roundRect(W/2 - 340, 260, 680, 100, 20); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#4380b8'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("PELABUHAN BOSTON, 1919", W/2, 325);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 8: "sebuah tangki baja raksasa..." (14.46s - 15.80s)
+  // Tilt up against the colossal steel tank!
+  // ===========================================================
+  else if (t >= 14.46 && t < 15.80) {
+    let st = t - 14.46;
+    ctx.save();
+    let camY = st * 60;
+    ctx.translate(0, camY);
+
+    let sky = ctx.createLinearGradient(0, 0, 0, 1200);
+    sky.addColorStop(0, '#3a6073'); sky.addColorStop(1, '#d5e1df');
+    ctx.fillStyle = sky; ctx.fillRect(0, -200, W, 1400);
+
+    drawCobblestoneGround(ctx, 1150);
+    drawGiantTank(ctx, W/2, 1350, 420, 750, 0, 0, 0);
+
+    ctx.fillStyle = 'rgba(10, 15, 20, 0.85)';
+    ctx.roundRect(W/2 - 280, 260, 560, 85, 18); ctx.fill();
+    ctx.fillStyle = '#ffcf70'; ctx.font = 'bold 36px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("TANGKI BAJA RAKSASA", W/2, 315);
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 9: "...menampung lebih dari delapan juta liter molase kental." (15.80s - 19.42s)
+  // Cross-section liquid gauge filling up to 8.700.000 L!
+  // ===========================================================
+  else if (t >= 15.80 && t < 19.42) {
+    let st = t - 15.80;
+    let fillProg = clamp(st / 3.0, 0, 1);
+    ctx.save();
+    ctx.fillStyle = '#141c26'; ctx.fillRect(0, 0, W, H);
+
+    // Giant gauge cylinder
+    ctx.strokeStyle = '#4380b8'; ctx.lineWidth = 8;
+    ctx.strokeRect(W/2 - 200, 380, 400, 1000);
+
+    // Liquid rising
+    let curH = 1000 * fillProg;
+    let molGrad = ctx.createLinearGradient(0, 1380 - curH, 0, 1380);
+    molGrad.addColorStop(0, '#6f3918'); molGrad.addColorStop(1, '#2b1206');
+    ctx.fillStyle = molGrad;
+    ctx.fillRect(W/2 - 196, 1380 - curH, 392, curH);
+
+    // Gauge markings
+    ctx.fillStyle = '#fff'; ctx.font = '24px sans-serif'; ctx.textAlign = 'right';
+    for (let m = 0; m <= 8; m += 2) {
+      let my = 1380 - (1000 / 8) * m;
+      ctx.fillRect(W/2 - 240, my, 40, 4);
+      ctx.fillText(`${m}M L`, W/2 - 250, my + 8);
+    }
+
+    // Capacity banner
+    ctx.fillStyle = 'rgba(10, 15, 25, 0.9)';
+    ctx.roundRect(W/2 - 360, 220, 720, 110, 20); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#ffcf70'; ctx.stroke();
+    ctx.fillStyle = '#ffcf70'; ctx.font = 'bold 36px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("KAPASITAS EKSTREM", W/2, 265);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 42px sans-serif';
+    ctx.fillText("8.700.000 LITER MOLASE", W/2, 312);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 10: "Warga sekitar sering mendengar tangki itu berderit..." (19.42s - 22.12s)
+  // Close-up rivet bulging & sound lines *KREEEAK!*
+  // ===========================================================
+  else if (t >= 19.42 && t < 22.12) {
+    let st = t - 19.42;
+    ctx.save();
+    let bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#2e3338'); bg.addColorStop(1, '#1b1d20');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Macro steel plates with bulging rivets
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(0, 800); ctx.lineTo(W, 800); ctx.stroke();
+    for (let r = 0; r < 7; r++) {
+      let rx = 100 + r * 150;
+      let shake = Math.sin(st * 30 + r) * 5;
+      ctx.fillStyle = '#444';
+      ctx.beginPath(); ctx.arc(rx + shake, 800, 26, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    }
+
+    // Citizen listening
+    drawBeanChar(ctx, 320, 1420, 1.4, { face: 'curious', hat: 'flat' });
+
+    // Sound effect Comic bubble
+    ctx.fillStyle = '#ffe066'; ctx.font = 'bold 64px sans-serif'; ctx.textAlign = 'center';
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 10;
+    ctx.strokeText("*KREEEAAKK!*", W/2 + 100, 520);
+    ctx.fillText("*KREEEAAKK!*", W/2 + 100, 520);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 11: "...dan bocor." (22.12s - 22.94s)
+  // Syrup dripping down leaking seam *drip... drip...*
+  // ===========================================================
+  else if (t >= 22.12 && t < 22.94) {
+    let st = t - 22.12;
+    ctx.save();
+    ctx.fillStyle = '#222'; ctx.fillRect(0, 0, W, H);
+    // Steel wall
+    ctx.fillStyle = '#444c52'; ctx.fillRect(100, 300, W - 200, 1200);
+    // Dark brown leak dripping
+    ctx.fillStyle = '#241006';
+    ctx.fillRect(W/2 - 15, 300, 30, 600 + st * 400);
+    ctx.beginPath(); ctx.ellipse(W/2, 900 + st * 400, 22, 35, 0, 0, Math.PI*2); ctx.fill();
+
+    ctx.fillStyle = '#ff6b6b'; ctx.font = 'bold 50px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("BOCOR!", W/2, 240);
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 12 & 13: "Tapi pemiliknya hanya mengecat ulang tangki itu..." (22.94s - 28.10s)
+  // Worker painting brown camouflage over leak
+  // ===========================================================
+  else if (t >= 22.94 && t < 28.10) {
+    let st = t - 22.94;
+    let paintProg = clamp(st / 4.0, 0, 1);
+    ctx.save();
+    let sky = ctx.createLinearGradient(0, 0, 0, 1100);
+    sky.addColorStop(0, '#597996'); sky.addColorStop(1, '#dfe6e9');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 1100);
+
+    drawCobblestoneGround(ctx, 1100);
+    drawGiantTank(ctx, W/2 - 100, 1350, 360, 650, 0.6, paintProg, 0);
+
+    // Worker painting with brush
+    drawBeanChar(ctx, W/2 + 200, 1320, 1.3, { face: 'calm', hat: 'flat', brush: true, bodyColor: '#5a483a' });
+
+    // Dialogue bubble
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.roundRect(W/2 + 60, 960, 340, 110, 18); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#222'; ctx.stroke();
+    ctx.fillStyle = '#111'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("Bocor? Tinggal cat", W/2 + 230, 1010);
+    ctx.fillText("warna cokelat saja!", W/2 + 230, 1045);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 14: "Lalu pada siang yang hangat," (28.10s - 30.54s)
+  // Bright warm sun blazing, heat building up inside
+  // ===========================================================
+  else if (t >= 28.10 && t < 30.54) {
+    let st = t - 28.10;
+    ctx.save();
+    let sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#ff7b00'); sky.addColorStop(0.5, '#ffb703'); sky.addColorStop(1, '#fff176');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    // Blazing sun
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(W/2, 400, 140, 0, Math.PI*2); ctx.fill();
+
+    drawGiantTank(ctx, W/2, 1450, 380, 680, 0.8, 1, 0);
+
+    ctx.fillStyle = 'rgba(20, 10, 5, 0.85)';
+    ctx.roundRect(W/2 - 280, 220, 560, 85, 18); ctx.fill();
+    ctx.fillStyle = '#ffdfa3'; ctx.font = 'bold 36px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("SIANG YANG HANGAT", W/2, 275);
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 15: "...tangki itu meledak dengan suara menggelegar seperti bom!" (30.54s - 33.42s)
+  // CATASTROPHIC EXPLOSION!
+  // ===========================================================
+  else if (t >= 30.54 && t < 33.42) {
+    let st = t - 30.54;
+    let expProg = clamp(st / 2.5, 0, 1);
+    ctx.save();
+    let shakeX = (pseudo(st * 70) - 0.5) * 55;
+    let shakeY = (pseudo(st * 80) - 0.5) * 55;
+    ctx.translate(shakeX, shakeY);
+
+    ctx.fillStyle = '#ff4d00'; ctx.fillRect(0, 0, W, H);
+    drawGiantTank(ctx, W/2, 1400, 400, 680, 1, 1, expProg);
+
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 110px sans-serif'; ctx.textAlign = 'center';
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 16;
+    ctx.strokeText("DUAAARR!!", W/2, 420); ctx.fillText("DUAAARR!!", W/2, 420);
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 16: "Tunggu, bukankah sirup itu mengalir lambat?" (33.42s - 36.62s)
+  // Curious beat: character with spoon and slow drip
+  // ===========================================================
+  else if (t >= 33.42 && t < 36.62) {
+    let st = t - 33.42;
+    ctx.save();
+    let bg = ctx.createRadialGradient(W/2, H/2, 50, W/2, H/2, 800);
+    bg.addColorStop(0, '#2b303a'); bg.addColorStop(1, '#0e1116');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    drawBeanChar(ctx, W/2, 1380, 1.45, { face: 'curious', hat: 'flat', holdingSpoon: true, dropPhase: (st * 1.5) % 1 });
+
+    // Question Box
+    ctx.fillStyle = 'rgba(10, 15, 25, 0.9)';
+    ctx.roundRect(W/2 - 380, 280, 760, 160, 24); ctx.fill();
+    ctx.strokeStyle = '#ffcf70'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.fillStyle = '#ffea3b'; ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("TUNGGU...", W/2, 345);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif';
+    ctx.fillText("Bukankah sirup mengalir lambat?", W/2, 405);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 17 & 18: "Ternyata, saat jutaan liter cairan kental dilepaskan sekaligus," (36.62s - 40.76s)
+  // Physics Non-Newtonian diagram
+  // ===========================================================
+  else if (t >= 36.62 && t < 40.76) {
+    let st = t - 36.62;
+    ctx.save();
+    let bg = ctx.createRadialGradient(W/2, H/2, 100, W/2, H/2, 900);
+    bg.addColorStop(0, '#1c2838'); bg.addColorStop(1, '#0e141d');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    drawPhysicsDiagram(ctx, st / 3.5);
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 19 & 20: "...gelombang setinggi 7 meter tercipta dan melesat dengan kecepatan 56 km/jam." (40.76s - 46.36s)
+  // Height scale comparison (1.7m human vs 7m wave) + 56 KM/JAM SPEEDOMETER
+  // ===========================================================
+  else if (t >= 40.76 && t < 46.36) {
+    let st = t - 40.76;
+    ctx.save();
+    ctx.fillStyle = '#141820'; ctx.fillRect(0, 0, W, H);
+
+    // 7m Wave Wall
+    ctx.fillStyle = '#542611';
+    ctx.fillRect(W/2 - 120, 520, 320, 750);
+    ctx.lineWidth = 6; ctx.strokeStyle = '#d47b2c'; ctx.strokeRect(W/2 - 120, 520, 320, 750);
+    ctx.fillStyle = '#ffdfa3'; ctx.font = 'bold 36px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("TSUNAMI 7 METER", W/2 + 40, 600);
+
+    // Human comparison
+    drawBeanChar(ctx, W/2 - 260, 1270, 0.8, { face: 'shock' });
+    ctx.fillStyle = '#fff'; ctx.font = '24px sans-serif';
+    ctx.fillText("Manusia (1.7 m)", W/2 - 260, 1315);
+
+    // Speedometer 56 KM/JAM
+    ctx.fillStyle = 'rgba(230, 57, 70, 0.95)';
+    ctx.roundRect(W/2 - 340, 240, 680, 110, 22); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 44px sans-serif';
+    ctx.fillText("KECEPATAN: 56 KM / JAM!", W/2, 310);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 21: "Molase yang hangat dan berat ini menghantam stasiun kereta," (46.36s - 49.76s)
+  // Elevated railway station smashed by molasses
+  // ===========================================================
+  else if (t >= 46.36 && t < 49.76) {
+    let st = t - 46.36;
+    ctx.save();
+    let sky = ctx.createLinearGradient(0, 0, 0, 1100);
+    sky.addColorStop(0, '#361b11'); sky.addColorStop(1, '#8f4733');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 1100);
+
+    // Elevated railway pillars
+    ctx.strokeStyle = '#1b120c'; ctx.lineWidth = 16;
+    ctx.strokeRect(180, 450, 720, 50);
+    ctx.beginPath();
+    ctx.moveTo(300, 500); ctx.lineTo(260 + st * 40, 1200);
+    ctx.moveTo(780, 500); ctx.lineTo(820 + st * 30, 1200);
+    ctx.stroke();
+
+    drawMolassesWave(ctx, 0.85, 950);
+
+    ctx.fillStyle = 'rgba(10, 10, 15, 0.88)';
+    ctx.roundRect(W/2 - 360, 240, 720, 95, 20); ctx.fill();
+    ctx.fillStyle = '#ff6b4a'; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("STASIUN KERETA DIHANTAM!", W/2, 300);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 22 & 23: "menyapu jembatan dan menjebak orang-orang seperti lalat di atas lem perekat." (49.76s - 54.40s)
+  // Split-screen: Fly on flypaper vs Humans stuck in molasses
+  // ===========================================================
+  else if (t >= 49.76 && t < 54.40) {
+    let st = t - 49.76;
+    ctx.save();
+    ctx.fillStyle = '#181b22'; ctx.fillRect(0, 0, W, H);
+
+    // Left Panel: Fly on glue paper
+    ctx.save();
+    ctx.fillStyle = '#fff3b0'; ctx.fillRect(80, 480, 420, 780);
+    ctx.strokeStyle = '#d4a373'; ctx.lineWidth = 6; ctx.strokeRect(80, 480, 420, 780);
+    // Sticky strip lines
+    ctx.fillStyle = '#e9d8a6';
+    for (let l = 540; l < 1200; l += 80) ctx.fillRect(100, l, 380, 12);
+    // Stuck Fly
+    ctx.fillStyle = '#111';
+    ctx.beginPath(); ctx.ellipse(290, 870, 28, 42, 0.2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(200, 230, 255, 0.7)';
+    ctx.beginPath(); ctx.ellipse(265, 840, 32, 14, -0.6, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(315, 840, 32, 14, 0.6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#000'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("LALAT PADA LEM", 290, 450);
+    ctx.restore();
+
+    // Right Panel: Humans trapped in molasses
+    ctx.save();
+    ctx.fillStyle = '#3a1b0c'; ctx.fillRect(580, 480, 420, 780);
+    ctx.strokeStyle = '#7f4f24'; ctx.lineWidth = 6; ctx.strokeRect(580, 480, 420, 780);
+    drawBeanChar(ctx, 790, 1050, 1.15, { face: 'shock', trapped: 1.0 });
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("MANUSIA TERJEBAK", 790, 450);
+    ctx.restore();
+
+    // Banner
+    ctx.fillStyle = 'rgba(20, 10, 8, 0.9)';
+    ctx.roundRect(W/2 - 360, 240, 720, 100, 20); ctx.fill();
+    ctx.fillStyle = '#ffcf70'; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("TERJEBAK LEM PERANGKAT MAUT", W/2, 305);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 24 & 25: "Saat terkena udara dingin luar, cairan ini langsung mengeras menjadi perangkap maut." (54.40s - 59.22s)
+  // Winter chill freezing the syrup into solid rock
+  // ===========================================================
+  else if (t >= 54.40 && t < 59.22) {
+    let st = t - 54.40;
+    ctx.save();
+    // Cold ice blue atmosphere
+    let coldSky = ctx.createLinearGradient(0, 0, 0, H);
+    coldSky.addColorStop(0, '#102a43'); coldSky.addColorStop(0.6, '#334e68'); coldSky.addColorStop(1, '#627d98');
+    ctx.fillStyle = coldSky; ctx.fillRect(0, 0, W, H);
+
+    // Solidified dark rock candy terrain
+    ctx.fillStyle = '#1f130b';
+    ctx.fillRect(0, 1150, W, H - 1150);
+
+    // Steam / freezing fog lines
+    ctx.strokeStyle = 'rgba(200, 230, 255, 0.55)';
+    ctx.lineWidth = 5;
+    for (let f = 0; f < 8; f++) {
+      let fx = 120 + f * 120;
+      let fy = 1150 - f * 40 - (st * 30) % 180;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.quadraticCurveTo(fx + 30, fy - 50, fx - 20, fy - 100);
+      ctx.stroke();
+    }
+
+    drawBeanChar(ctx, W/2, 1380, 1.4, { face: 'shock', trapped: 1.0 });
+
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath(); ctx.roundRect(W/2 - 360, 240, 720, 100, 20); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("UDARA DINGIN: MENGERAS INSTAN!", W/2, 305);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 26: "Ironisnya, selama puluhan tahun setelah tragedi itu," (59.22s - 62.54s)
+  // Calendar years flipping: 1919 -> 1940 -> 1970 -> 2000
+  // ===========================================================
+  else if (t >= 59.22 && t < 62.54) {
+    let st = t - 59.22;
+    let year = Math.floor(lerp(1919, 1980, st / 3.3));
+    ctx.save();
+    let bg = ctx.createRadialGradient(W/2, H/2, 100, W/2, H/2, 800);
+    bg.addColorStop(0, '#2b303a'); bg.addColorStop(1, '#0e1116');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Giant Year Card
+    ctx.fillStyle = 'rgba(240, 235, 220, 0.95)';
+    ctx.roundRect(W/2 - 320, 520, 640, 450, 30); ctx.fill();
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 8; ctx.stroke();
+
+    ctx.fillStyle = '#b71c1c'; ctx.font = 'bold 54px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("TAHUN BERLALU", W/2, 630);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 150px sans-serif';
+    ctx.fillText(`${year}`, W/2, 830);
+
+    ctx.fillStyle = '#ffcf70'; ctx.font = 'bold 36px sans-serif';
+    ctx.fillText("PULUHAN TAHUN KEMUDIAN...", W/2, 1140);
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 27 & 28: "warga Boston mengaku masih bisa mencium aroma manis gula terbakar setiap kali musim panas tiba." (62.54s - 68.30s)
+  // Pleasant summer afternoon in Boston with sweet caramel vapor
+  // ===========================================================
+  else if (t >= 62.54 && t < 68.30) {
+    let st = t - 62.54;
+    ctx.save();
+    let sSky = ctx.createLinearGradient(0, 0, 0, 1100);
+    sSky.addColorStop(0, '#5a82ad'); sSky.addColorStop(0.5, '#f4a261'); sSky.addColorStop(1, '#ffd08a');
+    ctx.fillStyle = sSky; ctx.fillRect(0, 0, W, 1100);
+
+    drawBostonBuildings(ctx, 1100, 0, 1);
+    drawCobblestoneGround(ctx, 1100);
+
+    drawBeanChar(ctx, W/2, 1420, 1.4, { face: 'smell', hat: 'flat', bodyColor: '#3d4d63' });
+
+    // Sweet smell aroma particles
+    ctx.strokeStyle = 'rgba(255, 200, 120, 0.65)';
+    ctx.lineWidth = 6;
+    for (let a = 0; a < 6; a++) {
+      let ax = W/2 - 60 + a * 30;
+      let ay = 1200 - a * 70 - (st * 40) % 250;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.bezierCurveTo(ax + 40, ay - 40, ax - 40, ay - 80, ax + 20, ay - 120);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(18, 15, 22, 0.88)';
+    ctx.roundRect(W/2 - 380, 240, 760, 130, 22); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#f4a261'; ctx.stroke();
+    ctx.fillStyle = '#ffcf70'; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText("AROMA MANIS GULA TERBAKAR", W/2, 295);
+    ctx.fillStyle = '#ffffff'; ctx.font = '26px sans-serif';
+    ctx.fillText("Tanah Boston menguapkan bau karamel tiap musim panas", W/2, 335);
+
+    ctx.restore();
+  }
+
+  // ===========================================================
+  // BEAT 29 & 30: "Temukan lebih banyak kisah dan fakta menarik lainnya, hanya di Enigmapedia." (68.30s - 75.96s)
+  // Branding Outro
+  // ===========================================================
+  else {
+    let st = t - 68.30;
+    ctx.save();
+    let bg = ctx.createRadialGradient(W/2, H/2, 100, W/2, H/2, 950);
+    bg.addColorStop(0, '#1c2438'); bg.addColorStop(0.6, '#0f1422'); bg.addColorStop(1, '#05070c');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    let pulse = 1 + Math.sin(st * 4) * 0.05;
+    let sGrad = ctx.createRadialGradient(W/2, 700, 20, W/2, 700, 320 * pulse);
+    sGrad.addColorStop(0, 'rgba(97, 176, 255, 0.45)');
+    sGrad.addColorStop(0.5, 'rgba(40, 80, 160, 0.2)');
+    sGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sGrad;
+    ctx.beginPath(); ctx.arc(W/2, 700, 320 * pulse, 0, Math.PI*2); ctx.fill();
+
+    ctx.save();
+    ctx.translate(W/2, 700); ctx.scale(pulse, pulse);
+    ctx.lineWidth = 10; ctx.strokeStyle = '#61b0ff';
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      let ang = i * Math.PI / 3;
+      let x = Math.cos(ang) * 110;
+      let y = Math.sin(ang) * 110;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.stroke();
+
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 120px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText("E", 0, 5);
+    ctx.restore();
+
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 74px "Poppins", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("ENIGMAPEDIA", W/2, 920);
+
+    ctx.fillStyle = '#ffcf70'; ctx.font = '32px sans-serif';
+    ctx.letterSpacing = '3px';
+    ctx.fillText("KISAH & FAKTA MENGAGUMKAN DUNIA", W/2, 980);
+
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath(); ctx.roundRect(W/2 - 220, 1060, 440, 85, 42); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 36px sans-serif';
+    ctx.fillText("IKUTI KISAH BERIKUTNYA", W/2, 1115);
+
+    ctx.restore();
+  }
+
+  // Draw Subtitles
+  drawSubtitles(ctx, t);
+};
+</script>
+</body>
+</html>

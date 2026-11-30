@@ -1,0 +1,568 @@
+{
+  "judul": "Fenomena Doorway Effect",
+  "ukuran": [1080, 1920],
+  "fps": 30,
+  "vo": "input\\vo.mp3",
+  "musik": "auto",
+  "mood_musik": "ceria",
+  "vol_musik": 0.16,
+  "subtitle": false,
+  "sfx": true,
+  "fade_masuk": 0.4,
+  "fade_keluar": 0.8,
+  "tokoh": {
+    "raka": "raka",
+    "nadia": "nadia",
+    "bimo": "bimo"
+  },
+  "adegan": [
+    {
+      "latar": "meja_makan",
+      "waktu": "siang",
+      "musik": "ceria",
+      "narasi": "Pernah nggak kamu berjalan ke dapur untuk mengambil sesuatu, tapi begitu sampai di sana kamu malah lupa mau mengambil apa?",
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": -40,
+          "y": 0,
+          "pose": "jalan",
+          "ekspresi": "senang",
+          "hadap": "kanan",
+          "aksi": [
+            {
+              "kata": "berjalan",
+              "ke_x": 30,
+              "durasi": 2.2,
+              "gaya": "jalan"
+            },
+            {
+              "kata": "lupa",
+              "pose": "bingung",
+              "ekspresi": "bingung",
+              "efek": "tanya",
+              "efek_dur": 2.5
+            }
+          ]
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "penuh",
+          "fokus": "raka"
+        },
+        "gerak": [
+          {
+            "kata": "lupa",
+            "jenis": "punch",
+            "kuat": 0.08
+          },
+          {
+            "kata": "mengambil apa",
+            "jenis": "push",
+            "kali": 1.15,
+            "dur": 1.2
+          }
+        ]
+      }
+    },
+    {
+      "latar": "kamar",
+      "waktu": "siang",
+      "musik": "misteri",
+      "narasi": "Atau mungkin kamu masuk ke kamar dengan tujuan tertentu, tetapi beberapa detik kemudian justru berdiri kebingungan sambil mencoba mengingat apa yang sebenarnya ingin kamu lakukan?",
+      "transisi": {
+        "jenis": "geser",
+        "dur": 0.4
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": 0,
+          "y": 0,
+          "pose": "diam",
+          "ekspresi": "serius",
+          "hadap": "depan",
+          "aksi": [
+            {
+              "kata": "kebingungan",
+              "pose": "bingung",
+              "ekspresi": "bingung",
+              "efek": "keringat",
+              "efek_dur": 2.5
+            },
+            {
+              "kata": "kamu lakukan",
+              "pose": "pikir",
+              "ekspresi": "pikir",
+              "efek": "awan_pikir",
+              "efek_dur": 2.0
+            }
+          ]
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "penuh",
+          "fokus": "raka"
+        },
+        "gerak": [
+          {
+            "kata": "kebingungan",
+            "jenis": "push",
+            "kali": 1.15,
+            "dur": 1.5
+          }
+        ]
+      }
+    },
+    {
+      "latar": "ruang_belajar",
+      "waktu": "siang",
+      "musik": "santai",
+      "narasi": "Ternyata kejadian sederhana ini punya penjelasan ilmiah. Fenomena ini dikenal dengan nama Doorway Effect.",
+      "transisi": {
+        "jenis": "flash",
+        "dur": 0.3
+      },
+      "tokoh": [
+        {
+          "id": "nadia",
+          "x": 0,
+          "y": 0,
+          "pose": "bicara",
+          "ekspresi": "senang",
+          "hadap": "depan",
+          "aksi": [
+            {
+              "kata": "Doorway Effect",
+              "pose": "tunjuk",
+              "ekspresi": "senang",
+              "efek": "bohlam",
+              "efek_dur": 2.0
+            }
+          ]
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "penuh",
+          "fokus": "nadia"
+        },
+        "gerak": [
+          {
+            "kata": "Doorway Effect",
+            "jenis": "punch",
+            "kuat": 0.08
+          }
+        ]
+      },
+      "teks": [
+        {
+          "kata": "Doorway Effect",
+          "gaya": "seru",
+          "isi": "DOORWAY EFFECT!"
+        }
+      ]
+    },
+    {
+      "latar": "ruang_belajar",
+      "waktu": "siang",
+      "musik": "santai",
+      "narasi": "Doorway Effect adalah fenomena psikologi yang berkaitan dengan perubahan konteks dan ingatan.",
+      "tokoh": [
+        {
+          "id": "nadia",
+          "x": -45,
+          "y": 0,
+          "pose": "baca",
+          "bawa": "buku",
+          "ekspresi": "senang",
+          "hadap": "kanan"
+        },
+        {
+          "id": "raka",
+          "x": 45,
+          "y": 0,
+          "pose": "diam",
+          "ekspresi": "paham",
+          "hadap": "kiri"
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "penuh",
+          "fokus": ["nadia", "raka"]
+        },
+        "gerak": [
+          {
+            "t": 1.0,
+            "jenis": "ayun",
+            "lebar": 15,
+            "dur": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "latar": "ruang_tamu",
+      "waktu": "siang",
+      "musik": "santai",
+      "narasi": "Sederhananya, otak kita cenderung mengelompokkan pengalaman berdasarkan situasi atau lingkungan tempat kejadian berlangsung.",
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": -50,
+          "y": 0,
+          "pose": "duduk",
+          "ekspresi": "pikir",
+          "hadap": "kanan"
+        },
+        {
+          "id": "nadia",
+          "x": 55,
+          "y": 0,
+          "pose": "tunjuk",
+          "ekspresi": "senang",
+          "hadap": "kiri"
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "penuh",
+          "fokus": ["raka", "nadia"]
+        },
+        "gerak": [
+          {
+            "kata": "pengalaman",
+            "jenis": "pan",
+            "ke": {
+              "ukuran": "penuh",
+              "fokus": "nadia"
+            },
+            "dur": 2.0
+          }
+        ]
+      }
+    },
+    {
+      "latar": "kamar",
+      "waktu": "siang",
+      "musik": "ceria",
+      "narasi": "Misalnya, saat berada di kamar, kamu teringat ingin mengambil segelas air di dapur. Otakmu sedang menyimpan tujuan tersebut sebagai bagian dari aktivitas yang sedang kamu lakukan.",
+      "transisi": {
+        "jenis": "geser",
+        "dur": 0.4
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": -30,
+          "y": 0,
+          "pose": "diam",
+          "ekspresi": "senang",
+          "hadap": "kanan",
+          "aksi": [
+            {
+              "kata": "segelas air",
+              "pose": "semangat",
+              "ekspresi": "senang",
+              "efek": "bohlam",
+              "efek_dur": 2.5
+            },
+            {
+              "kata": "aktivitas",
+              "ke_x": 40,
+              "durasi": 2.0,
+              "gaya": "jalan"
+            }
+          ]
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "penuh",
+          "fokus": "raka"
+        },
+        "gerak": [
+          {
+            "kata": "segelas air",
+            "jenis": "punch",
+            "kuat": 0.08
+          },
+          {
+            "kata": "aktivitas",
+            "jenis": "tracking",
+            "target": "raka",
+            "ukuran": "penuh"
+          }
+        ]
+      }
+    },
+    {
+      "latar": "rumah_depan",
+      "waktu": "siang",
+      "musik": "tegang",
+      "narasi": "Namun, ketika kamu melewati pintu dan berpindah ke lingkungan berbeda, konteks aktivitasmu ikut berubah. Perubahan konteks ini terkadang membuat informasi yang sebelumnya sedang kamu pikirkan menjadi lebih sulit diingat.",
+      "transisi": {
+        "jenis": "flash",
+        "dur": 0.3
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": -50,
+          "y": 0,
+          "pose": "jalan",
+          "ekspresi": "senang",
+          "hadap": "kanan",
+          "aksi": [
+            {
+              "kata": "melewati pintu",
+              "ke_x": 30,
+              "durasi": 2.2,
+              "gaya": "jalan"
+            },
+            {
+              "kata": "ikut berubah",
+              "pose": "kaget",
+              "ekspresi": "kaget",
+              "efek": "tanda_seru",
+              "efek_dur": 1.5
+            },
+            {
+              "kata": "sulit diingat",
+              "pose": "bingung",
+              "ekspresi": "bingung",
+              "efek": "tanya",
+              "efek_dur": 3.0
+            }
+          ]
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "penuh",
+          "fokus": "raka"
+        },
+        "gerak": [
+          {
+            "kata": "melewati pintu",
+            "jenis": "tracking",
+            "target": "raka",
+            "ukuran": "penuh"
+          },
+          {
+            "kata": "ikut berubah",
+            "jenis": "punch",
+            "kuat": 0.08
+          },
+          {
+            "kata": "sulit diingat",
+            "jenis": "push",
+            "kali": 1.15,
+            "dur": 1.5
+          }
+        ]
+      }
+    },
+    {
+      "latar": "sekolah_luar",
+      "waktu": "siang",
+      "papan": "NOTRE DAME",
+      "musik": "semangat",
+      "narasi": "Menariknya, fenomena ini pernah diteliti oleh para peneliti dari University of Notre Dame. Dalam penelitian tersebut, peserta diminta melakukan tugas memori sambil berpindah melalui ruangan virtual maupun lingkungan nyata.",
+      "transisi": {
+        "jenis": "geser",
+        "dur": 0.4
+      },
+      "tokoh": [
+        {
+          "id": "bimo",
+          "x": -50,
+          "y": 0,
+          "pose": "jalan",
+          "bawa": "kertas",
+          "ekspresi": "serius",
+          "hadap": "kanan",
+          "aksi": [
+            {
+              "kata": "tugas memori",
+              "ke_x": 20,
+              "durasi": 2.5,
+              "gaya": "jalan"
+            }
+          ]
+        },
+        {
+          "id": "nadia",
+          "x": 60,
+          "y": 0,
+          "pose": "tunjuk",
+          "ekspresi": "senang",
+          "hadap": "kiri"
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "lebar",
+          "fokus": ["bimo", "nadia"]
+        },
+        "gerak": [
+          {
+            "kata": "tugas memori",
+            "jenis": "tracking",
+            "target": "bimo",
+            "ukuran": "lebar"
+          }
+        ]
+      }
+    },
+    {
+      "latar": "ruang_belajar",
+      "waktu": "siang",
+      "musik": "santai",
+      "narasi": "Hasilnya menunjukkan bahwa melewati pintu dapat mengganggu kemampuan mengingat informasi tertentu, terutama ketika terjadi perpindahan konteks.",
+      "tokoh": [
+        {
+          "id": "nadia",
+          "x": -45,
+          "y": 0,
+          "pose": "tunjuk",
+          "ekspresi": "senang",
+          "hadap": "kanan"
+        },
+        {
+          "id": "raka",
+          "x": 45,
+          "y": 0,
+          "pose": "diam",
+          "ekspresi": "paham",
+          "hadap": "kiri",
+          "aksi": [
+            {
+              "kata": "perpindahan konteks",
+              "pose": "semangat",
+              "ekspresi": "paham",
+              "efek": "centang",
+              "efek_dur": 2.0
+            }
+          ]
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "penuh",
+          "fokus": ["nadia", "raka"]
+        },
+        "gerak": [
+          {
+            "kata": "melewati pintu",
+            "jenis": "punch",
+            "kuat": 0.08
+          }
+        ]
+      }
+    },
+    {
+      "latar": "kamar",
+      "waktu": "sore",
+      "musik": "hangat",
+      "narasi": "Jadi, kalau suatu saat kamu masuk kamar lalu lupa mau ngapain, jangan buru-buru menyalahkan ingatanmu.",
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": 0,
+          "y": 0,
+          "pose": "santai",
+          "ekspresi": "senang",
+          "hadap": "depan",
+          "aksi": [
+            {
+              "kata": "lupa mau ngapain",
+              "pose": "bingung",
+              "ekspresi": "senang",
+              "efek": "tanya",
+              "efek_dur": 1.5
+            },
+            {
+              "kata": "menyalahkan",
+              "pose": "santai",
+              "ekspresi": "senang"
+            }
+          ]
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "penuh",
+          "fokus": "raka"
+        },
+        "gerak": [
+          {
+            "kata": "jangan buru-buru",
+            "jenis": "pull",
+            "ke": {
+              "ukuran": "lebar",
+              "fokus": "raka"
+            },
+            "dur": 2.0
+          }
+        ]
+      }
+    },
+    {
+      "latar": "kamar",
+      "waktu": "sore",
+      "musik": "hangat",
+      "narasi": "Bisa jadi, kamu baru saja mengalami salah satu fenomena menarik tentang cara kerja otak manusia: Doorway Effect.",
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": -45,
+          "y": 0,
+          "pose": "bicara",
+          "ekspresi": "senang",
+          "hadap": "kanan"
+        },
+        {
+          "id": "nadia",
+          "x": 45,
+          "y": 0,
+          "pose": "lambai",
+          "ekspresi": "senang",
+          "hadap": "kiri"
+        }
+      ],
+      "kamera": {
+        "awal": {
+          "ukuran": "penuh",
+          "fokus": ["raka", "nadia"]
+        },
+        "gerak": [
+          {
+            "kata": "Doorway Effect",
+            "jenis": "punch",
+            "kuat": 0.08
+          },
+          {
+            "t": 3.0,
+            "jenis": "pull",
+            "ke": {
+              "ukuran": "lebar",
+              "fokus": ["raka", "nadia"]
+            },
+            "dur": 2.5
+          }
+        ]
+      },
+      "teks": [
+        {
+          "kata": "Doorway Effect",
+          "gaya": "seru",
+          "isi": "DOORWAY EFFECT!"
+        }
+      ]
+    }
+  ]
+}

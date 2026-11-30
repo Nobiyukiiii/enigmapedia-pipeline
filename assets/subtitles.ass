@@ -1,0 +1,48 @@
+[Script Info]
+Title: Mengapa Kita Selalu Merasa Tertinggal dari Orang Lain?
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+YCbCr Matrix: None
+PlayResX: 1080
+PlayResY: 1920
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: StoryStyle,Arial,58,&H00FFFFFF,&H000000FF,&H000B0B14,&H80000000,-1,0,0,0,100,100,1,0,1,5.0,2.0,2,60,60,380,1
+Style: AccentStyle,Arial,64,&H00278CFF,&H000000FF,&H000B0B14,&H80000000,-1,0,0,0,100,100,2,0,1,6.0,3.0,2,60,60,380,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.10,0:00:03.20,StoryStyle,,0,0,0,,Pernah nggak kamu merasa\nhidupmu berjalan {\c&H00278CFF}terlalu lambat{\c&H00FFFFFF}?
+Dialogue: 0,0:00:03.30,0:00:07.10,StoryStyle,,0,0,0,,sementara orang lain\nseolah sudah melangkah {\c&H00278CFF}jauh di depan{\c&H00FFFFFF}?
+Dialogue: 0,0:00:07.20,0:00:09.10,StoryStyle,,0,0,0,,Kamu membuka {\c&H00278CFF}media sosial{\c&H00FFFFFF},
+Dialogue: 0,0:00:09.15,0:00:11.40,StoryStyle,,0,0,0,,lalu melihat temanmu sudah lulus kuliah,
+Dialogue: 0,0:00:11.50,0:00:14.30,StoryStyle,,0,0,0,,orang lain mendapatkan {\c&H00278CFF}pekerjaan impian{\c&H00FFFFFF},
+Dialogue: 0,0:00:14.40,0:00:18.10,StoryStyle,,0,0,0,,dan seseorang yang seusiamu\nsudah berhasil {\c&H00278CFF}membangun bisnis{\c&H00FFFFFF}.
+Dialogue: 0,0:00:18.20,0:00:21.00,StoryStyle,,0,0,0,,Lalu tanpa sadar, kamu mulai bertanya:
+Dialogue: 0,0:00:21.10,0:00:24.30,AccentStyle,,0,0,0,,Sebenarnya, aku tertinggal sejauh apa?
+Dialogue: 0,0:00:24.40,0:00:28.90,StoryStyle,,0,0,0,,Masalahnya, kita sering kali\nhanya melihat {\c&H00278CFF}hasil akhir{\c&H00FFFFFF} kehidupan orang lain.
+Dialogue: 0,0:00:29.00,0:00:34.20,StoryStyle,,0,0,0,,Kita melihat keberhasilan mereka,\ntetapi tidak melihat {\c&H00278CFF}berapa banyak kegagalan{\c&H00FFFFFF}.
+Dialogue: 0,0:00:34.30,0:00:40.90,StoryStyle,,0,0,0,,Kita melihat pencapaian mereka, tapi tidak tahu\n{\c&H00278CFF}berapa lama waktu{\c&H00FFFFFF} yang mereka butuhkan.
+Dialogue: 0,0:00:41.00,0:00:48.00,StoryStyle,,0,0,0,,Akhirnya kita membandingkan hidup nyata kita\ndengan potongan hidup orang yang {\c&H00278CFF}hanya terlihat indah{\c&H00FFFFFF}.
+Dialogue: 0,0:00:48.10,0:00:52.00,StoryStyle,,0,0,0,,Dalam psikologi, fenomena ini dikenal sebagai:
+Dialogue: 0,0:00:52.10,0:00:56.00,AccentStyle,,0,0,0,,SOCIAL COMPARISON
+Dialogue: 0,0:00:56.10,0:01:02.00,StoryStyle,,0,0,0,,Membandingkan diri bukan selalu buruk.\nTerkadang bisa jadi {\c&H00278CFF}motivasi berkembang{\c&H00FFFFFF}.
+Dialogue: 0,0:01:02.10,0:01:08.90,StoryStyle,,0,0,0,,Namun semuanya berubah saat pencapaian orang lain\njadi {\c&H00278CFF}ukuran keberhasilan{\c&H00FFFFFF} diri sendiri.
+Dialogue: 0,0:01:09.00,0:01:15.00,StoryStyle,,0,0,0,,Kita lupa setiap orang punya kondisi,\nkesempatan, dan {\c&H00278CFF}perjalanan yang berbeda{\c&H00FFFFFF}.
+Dialogue: 0,0:01:15.10,0:01:19.50,StoryStyle,,0,0,0,,Bayangkan dua orang menuju tujuan yang sama.\nSalah satunya berlari,
+Dialogue: 0,0:01:19.60,0:01:22.50,StoryStyle,,0,0,0,,sementara yang lain {\c&H00278CFF}berjalan perlahan{\c&H00FFFFFF}.
+Dialogue: 0,0:01:22.60,0:01:26.20,StoryStyle,,0,0,0,,Apakah yang berjalan perlahan berarti gagal?\n{\c&H00278CFF}Tentu tidak.{\c&H00FFFFFF}
+Dialogue: 0,0:01:26.30,0:01:31.90,StoryStyle,,0,0,0,,Karena kecepatan {\c&H00278CFF}bukan satu-satunya hal{\c&H00FFFFFF}\nyang menentukan apakah kita sampai.
+Dialogue: 0,0:01:32.00,0:01:36.50,StoryStyle,,0,0,0,,Mungkin kemajuanmu belum terlihat sebesar orang lain.
+Dialogue: 0,0:01:36.60,0:01:39.20,StoryStyle,,0,0,0,,Namun kamu sedang {\c&H00278CFF}memahami dirimu sendiri{\c&H00FFFFFF}.
+Dialogue: 0,0:01:39.30,0:01:44.90,StoryStyle,,0,0,0,,Kamu membangun kemampuan, memperbaiki kesalahan,\ndan menghadapi hal yang sebelumnya sulit.
+Dialogue: 0,0:01:45.00,0:01:48.00,AccentStyle,,0,0,0,,Dan itu juga sebuah KEMAJUAN.
+Dialogue: 0,0:01:48.10,0:01:53.90,StoryStyle,,0,0,0,,Jangan terlalu sibuk melihat perjalanan orang lain,\nsampai lupa {\c&H00278CFF}menghargai perjalananmu sendiri{\c&H00FFFFFF}.
+Dialogue: 0,0:01:54.00,0:01:57.20,StoryStyle,,0,0,0,,Ingat, tidak semua orang\nharus berhasil di waktu yang sama.
+Dialogue: 0,0:01:57.30,0:02:01.00,StoryStyle,,0,0,0,,Ada yang menemukan jalannya lebih cepat,
+Dialogue: 0,0:02:01.10,0:02:04.90,StoryStyle,,0,0,0,,ada juga yang butuh waktu lebih panjang\nuntuk memahami ke mana ingin pergi.
+Dialogue: 0,0:02:05.00,0:02:09.00,StoryStyle,,0,0,0,,Tidak masalah jika hari ini\nkamu belum di tempat yang kamu impikan.
+Dialogue: 0,0:02:09.10,0:02:13.80,StoryStyle,,0,0,0,,Selama kamu masih mau {\c&H00278CFF}belajar, bertumbuh, melangkah{\c&H00FFFFFF},
+Dialogue: 0,0:02:13.90,0:02:17.60,AccentStyle,,0,0,0,,Kamu belum tertinggal.\nJalani perjalananmu sendiri.

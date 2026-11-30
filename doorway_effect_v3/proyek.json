@@ -1,0 +1,602 @@
+{
+  "judul": "Doorway Effect",
+  "ukuran": [1080, 1920],
+  "fps": 30,
+  "vo": "input/vo_smooth.mp3",
+  "musik": "auto",
+  "mood_musik": "misteri",
+  "vol_musik": 0.12,
+  "subtitle": true,
+  "gaya_subtitle": "komik",
+  "sfx": true,
+  "fade_masuk": 0.8,
+  "fade_keluar": 1.0,
+  "tokoh": {
+    "raka": "raka",
+    "prof": {"dasar": "guru", "kacamata": true}
+  },
+  "adegan": [
+
+    {
+      "latar": "meja_makan",
+      "waktu": "siang",
+      "musik": "santai",
+      "narasi": "Pernah nggak kamu berjalan ke dapur untuk mengambil sesuatu, tapi begitu sampai di sana kamu malah lupa mau mengambil apa?",
+      "kamera": {
+        "awal": {"ukuran": "penuh", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "push", "kali": 1.15, "dur": 4.5, "kata": "sampai di sana", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": -260, "y": 0,
+          "ekspresi": "senang",
+          "pose": "diam",
+          "bicara": true,
+          "masuk": {"dari": "kiri", "t": 0, "dur": 1.8, "gaya": "jalan"},
+          "aksi": [
+            {"ke_x": 0, "durasi": 3.8, "gaya": "jalan", "kata": "berjalan ke dapur"},
+            {"ekspresi": "bingung", "pose": "dagu", "kata": "sampai di sana"},
+            {"ekspresi": "mikir", "pose": "garuk", "kata": "lupa mau mengambil apa"}
+          ]
+        }
+      ],
+      "benda": [
+        {"jenis": "tanya", "x": 90, "y": -600, "skala": 1.2, "kata": "lupa", "sampai": 5.0, "melayang": 18, "ikut": "raka", "dx": 80, "dy": -210}
+      ],
+      "balon": [
+        {"oleh": "raka", "teks": "Tadi ke sini mau ambil apa ya...?", "gaya": "pikir", "kata": "lupa mau mengambil apa", "sampai": 5.0, "lebar": 460}
+      ],
+      "efek": [
+        {"jenis": "vinyet", "kuat": 0.3, "t": 0}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "kamar",
+      "waktu": "malam",
+      "musik": "misteri",
+      "jam": "21:30",
+      "narasi": "Atau mungkin kamu masuk ke kamar dengan tujuan tertentu, tetapi beberapa detik kemudian justru berdiri kebingungan sambil mencoba mengingat apa yang sebenarnya ingin kamu lakukan?",
+      "kamera": {
+        "awal": {"ukuran": "penuh", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "push", "kali": 1.15, "dur": 4.5, "kata": "berdiri kebingungan", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": -220, "y": 0,
+          "ekspresi": "tenang",
+          "pose": "diam",
+          "bicara": true,
+          "masuk": {"dari": "kiri", "t": 0, "dur": 1.8, "gaya": "jalan"},
+          "aksi": [
+            {"ke_x": 30, "durasi": 3.5, "gaya": "jalan", "kata": "masuk ke kamar"},
+            {"ekspresi": "bingung", "pose": "dagu", "kata": "berdiri kebingungan"},
+            {"ekspresi": "mikir", "pose": "garuk", "kata": "mencoba mengingat"}
+          ]
+        }
+      ],
+      "benda": [
+        {"jenis": "tanda_seru", "x": 90, "y": -600, "skala": 1.1, "kata": "berdiri kebingungan", "sampai": 4.5, "melayang": 15, "ikut": "raka", "dx": 75, "dy": -205}
+      ],
+      "balon": [
+        {"oleh": "raka", "teks": "Kenapa tiba-tiba lupa tujuanku?", "gaya": "pikir", "kata": "berdiri kebingungan", "sampai": 5.0, "lebar": 450}
+      ],
+      "efek": [
+        {"jenis": "vinyet", "kuat": 0.35, "t": 0}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "ruang_belajar",
+      "waktu": "malam",
+      "musik": "misteri",
+      "narasi": "Ternyata kejadian sederhana ini punya penjelasan ilmiah. Fenomena ini dikenal dengan nama Doorway Effect.",
+      "kamera": {
+        "awal": {"ukuran": "penuh", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "push", "kali": 1.18, "dur": 4.0, "kata": "penjelasan ilmiah", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": 230, "y": 0,
+          "ekspresi": "senang",
+          "pose": "duduk_nulis",
+          "bicara": true,
+          "aksi": [
+            {"pose": "tunjuk_atas", "ekspresi": "senang", "kata": "penjelasan ilmiah"},
+            {"pose": "jempol", "ekspresi": "bangga", "kata": "Doorway Effect"}
+          ]
+        }
+      ],
+      "teks": [
+        {
+          "isi": "DOORWAY EFFECT",
+          "gaya": "judul",
+          "posisi": "atas",
+          "kata": "Doorway Effect",
+          "sampai": 5.5,
+          "ukuran": 54,
+          "warna": "kuning"
+        }
+      ],
+      "benda": [
+        {"jenis": "bohlam", "x": 230, "y": -620, "skala": 1.2, "kata": "penjelasan ilmiah", "sampai": 4.5, "melayang": 18, "ikut": "raka", "dx": 70, "dy": -210}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "polos",
+      "waktu": "malam",
+      "musik": "misteri",
+      "opsi": {"warna": [20, 16, 42]},
+      "narasi": "Doorway Effect adalah fenomena psikologi yang berkaitan dengan perubahan konteks dan ingatan.",
+      "kamera": {
+        "awal": {"ukuran": "penuh", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "fokus", "blur": 4, "dur": 1.0, "t": 0},
+          {"jenis": "fokus", "blur": 0, "dur": 1.8, "kata": "fenomena psikologi"},
+          {"jenis": "push", "kali": 1.12, "dur": 3.5, "kata": "perubahan konteks", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": 0, "y": 0,
+          "ekspresi": "tenang",
+          "pose": "tunjuk",
+          "bawa": "buku",
+          "bicara": true,
+          "masuk": {"dari": "kiri", "t": 0, "dur": 1.5, "gaya": "jalan"},
+          "aksi": [
+            {"ekspresi": "mikir", "pose": "dagu", "kata": "perubahan konteks"}
+          ]
+        }
+      ],
+      "teks": [
+        {
+          "isi": "Perubahan Konteks & Ingatan",
+          "gaya": "kapsul",
+          "posisi": "atas",
+          "kata": "perubahan konteks",
+          "sampai": 5.0,
+          "ukuran": 44,
+          "warna": "biru"
+        }
+      ],
+      "benda": [
+        {"jenis": "awan_pikir", "x": 90, "y": -640, "skala": 1.2, "kata": "ingatan", "sampai": 4.5, "ikut": "raka", "dx": 80, "dy": -215}
+      ],
+      "efek": [
+        {"jenis": "vinyet", "kuat": 0.4, "t": 0}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "ruang_keluarga",
+      "waktu": "siang",
+      "musik": "santai",
+      "narasi": "Sederhananya, otak kita cenderung mengelompokkan pengalaman berdasarkan situasi atau lingkungan tempat kejadian berlangsung.",
+      "kamera": {
+        "awal": {"ukuran": "lebar", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "ayun", "kuat": 35, "periode": 7, "sampai": 8.0},
+          {"jenis": "push", "kali": 1.12, "dur": 4.0, "kata": "berdasarkan situasi", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": -200, "y": 0,
+          "ekspresi": "senang",
+          "pose": "duduk_santai",
+          "bicara": true,
+          "aksi": [
+            {"pose": "tunjuk_samping", "kata": "mengelompokkan"},
+            {"ekspresi": "tenang", "kata": "tempat kejadian"}
+          ]
+        }
+      ],
+      "teks": [
+        {
+          "isi": "Otak Mengelompokkan Pengalaman",
+          "gaya": "judul",
+          "posisi": "atas",
+          "kata": "mengelompokkan",
+          "sampai": 5.5,
+          "ukuran": 46,
+          "warna": "hijau"
+        }
+      ],
+      "benda": [
+        {"jenis": "kilau", "x": -100, "y": -600, "skala": 1.0, "kata": "pengalaman", "sampai": 4.0, "melayang": 15, "ikut": "raka", "dx": 75, "dy": -200}
+      ],
+      "transisi": "geser"
+    },
+
+    {
+      "latar": "kamar",
+      "waktu": "siang",
+      "musik": "santai",
+      "narasi": "Misalnya, saat berada di kamar, kamu teringat ingin mengambil segelas air di dapur. Otakmu sedang menyimpan tujuan tersebut sebagai bagian dari aktivitas yang sedang kamu lakukan.",
+      "kamera": {
+        "awal": {"ukuran": "penuh", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "push", "kali": 1.15, "dur": 4.5, "kata": "ingin mengambil", "ease": "io"},
+          {"jenis": "pull", "ke": {"ukuran": "penuh"}, "dur": 3.5, "kata": "menyimpan tujuan", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": -100, "y": 0,
+          "ekspresi": "senang",
+          "pose": "ide",
+          "bicara": true,
+          "aksi": [
+            {"pose": "tunjuk_atas", "kata": "segelas air"},
+            {"ke_x": 100, "durasi": 3.8, "gaya": "jalan", "kata": "menyimpan tujuan"},
+            {"ekspresi": "bangga", "pose": "jempol", "kata": "kamu lakukan"}
+          ]
+        }
+      ],
+      "benda": [
+        {"jenis": "gelas", "x": 80, "y": -620, "skala": 1.3, "kata": "segelas air", "sampai": 5.5, "melayang": 18, "ikut": "raka", "dx": 85, "dy": -210},
+        {"jenis": "awan_pikir", "x": 60, "y": -650, "skala": 1.4, "kata": "segelas air", "sampai": 5.5, "ikut": "raka", "dx": 75, "dy": -230}
+      ],
+      "balon": [
+        {"oleh": "raka", "teks": "Mau ambil segelas air di dapur dulu", "gaya": "pikir", "kata": "segelas air", "sampai": 5.0, "lebar": 450}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "rumah_depan",
+      "waktu": "siang",
+      "musik": "tegang",
+      "narasi": "Namun, ketika kamu melewati pintu dan berpindah ke lingkungan berbeda, konteks aktivitasmu ikut berubah.",
+      "kamera": {
+        "awal": {"ukuran": "lebar", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "ikut", "fokus": "raka", "sampai_kata": "melewati pintu", "dx": 70, "lag": 0.6},
+          {"jenis": "push", "kali": 1.15, "dur": 3.5, "kata": "ikut berubah", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": -260, "y": 0,
+          "ekspresi": "senang",
+          "pose": "diam",
+          "bicara": true,
+          "masuk": {"dari": "kiri", "t": 0, "dur": 1.5, "gaya": "jalan"},
+          "aksi": [
+            {"ke_x": 80, "durasi": 3.8, "gaya": "jalan", "t": 0.5},
+            {"ekspresi": "kaget", "pose": "kaget", "kata": "melewati pintu"},
+            {"ekspresi": "bingung", "pose": "dagu", "kata": "ikut berubah"}
+          ]
+        }
+      ],
+      "teks": [
+        {
+          "isi": "Melewati Pintu",
+          "gaya": "kapsul",
+          "posisi": "atas",
+          "kata": "melewati pintu",
+          "sampai": 3.5,
+          "ukuran": 44,
+          "warna": "kuning"
+        }
+      ],
+      "benda": [
+        {"jenis": "tanda_seru", "x": 100, "y": -600, "skala": 1.1, "kata": "ikut berubah", "sampai": 4.0, "melayang": 15, "ikut": "raka", "dx": 80, "dy": -205}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "kamar",
+      "waktu": "malam",
+      "musik": "tegang",
+      "narasi": "Perubahan konteks ini terkadang membuat informasi yang sebelumnya sedang kamu pikirkan menjadi lebih sulit diingat.",
+      "kamera": {
+        "awal": {"ukuran": "penuh", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "fokus", "blur": 5, "dur": 1.5, "kata": "informasi"},
+          {"jenis": "fokus", "blur": 0, "dur": 1.5, "kata": "sulit diingat"},
+          {"jenis": "push", "kali": 1.12, "dur": 3.5, "kata": "sulit diingat", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": 0, "y": 0,
+          "ekspresi": "sedih",
+          "pose": "mikir",
+          "bicara": true,
+          "aksi": [
+            {"ekspresi": "cemas", "pose": "dagu", "kata": "sulit diingat"}
+          ]
+        }
+      ],
+      "benda": [
+        {"jenis": "zzz", "x": 90, "y": -600, "skala": 1.1, "kata": "informasi", "sampai": 4.5, "melayang": 25, "ikut": "raka", "dx": 80, "dy": -205}
+      ],
+      "teks": [
+        {
+          "isi": "Informasi Menjadi Sulit Diingat",
+          "gaya": "kapsul",
+          "posisi": "bawah",
+          "kata": "sulit diingat",
+          "sampai": 4.0,
+          "ukuran": 40,
+          "warna": "abu"
+        }
+      ],
+      "efek": [
+        {"jenis": "vinyet", "kuat": 0.45, "t": 0}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "kelas",
+      "waktu": "siang",
+      "musik": "semangat",
+      "papan_tulis": "RESEARCH:\nUniv. of Notre Dame",
+      "narasi": "Menariknya, fenomena ini pernah diteliti oleh para peneliti dari University of Notre Dame.",
+      "kamera": {
+        "awal": {"ukuran": "lebar", "fokus": "prof"},
+        "gerak": [
+          {"jenis": "pan", "ke": {"dx": -80}, "dur": 3.0, "kata": "para peneliti", "ease": "io"},
+          {"jenis": "push", "kali": 1.12, "dur": 3.0, "kata": "Notre Dame", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "prof",
+          "x": -180, "y": 0,
+          "ekspresi": "bangga",
+          "pose": "tunjuk",
+          "bawa": "buku",
+          "bicara": true,
+          "aksi": [
+            {"pose": "tunjuk_atas", "kata": "Notre Dame"}
+          ]
+        },
+        {
+          "id": "raka",
+          "x": 180, "y": 0,
+          "ekspresi": "terpana",
+          "pose": "santai",
+          "bawa": "pensil",
+          "aksi": [
+            {"ekspresi": "senang", "pose": "jempol", "kata": "Notre Dame"}
+          ]
+        }
+      ],
+      "teks": [
+        {
+          "isi": "University of Notre Dame",
+          "gaya": "judul",
+          "posisi": "atas",
+          "kata": "Notre Dame",
+          "sampai": 5.0,
+          "ukuran": 46,
+          "warna": "biru"
+        }
+      ],
+      "benda": [
+        {"jenis": "bintang", "x": -150, "y": -580, "skala": 1.1, "kata": "Notre Dame", "sampai": 4.5, "melayang": 15, "ikut": "prof", "dx": 65, "dy": -195}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "ruang_belajar",
+      "waktu": "siang",
+      "musik": "semangat",
+      "narasi": "Dalam penelitian tersebut, peserta diminta melakukan tugas memori sambil berpindah melalui ruangan virtual maupun lingkungan nyata.",
+      "kamera": {
+        "awal": {"ukuran": "penuh", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "push", "kali": 1.12, "dur": 3.5, "kata": "tugas memori", "ease": "io"},
+          {"jenis": "pull", "ke": {"ukuran": "penuh"}, "dur": 3.0, "kata": "lingkungan nyata", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": 100, "y": 0,
+          "ekspresi": "semangat",
+          "pose": "diam",
+          "bawa": "laptop",
+          "bicara": true,
+          "masuk": {"dari": "kiri", "t": 0, "dur": 1.5, "gaya": "jalan"},
+          "aksi": [
+            {"pose": "tunjuk", "kata": "ruangan virtual"},
+            {"ekspresi": "senang", "pose": "jempol", "kata": "lingkungan nyata"}
+          ]
+        }
+      ],
+      "teks": [
+        {
+          "isi": "Uji Memori: Virtual vs Nyata",
+          "gaya": "kapsul",
+          "posisi": "atas",
+          "kata": "ruangan virtual",
+          "sampai": 4.5,
+          "ukuran": 42,
+          "warna": "kuning"
+        }
+      ],
+      "benda": [
+        {"jenis": "centang", "x": 100, "y": -600, "skala": 1.1, "kata": "lingkungan nyata", "sampai": 4.0, "melayang": 15, "ikut": "raka", "dx": 80, "dy": -200}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "polos",
+      "waktu": "malam",
+      "musik": "tegang",
+      "opsi": {"warna": [28, 14, 16]},
+      "narasi": "Hasilnya menunjukkan bahwa melewati pintu dapat mengganggu kemampuan mengingat informasi tertentu, terutama ketika terjadi perpindahan konteks.",
+      "kamera": {
+        "awal": {"ukuran": "penuh", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "push", "kali": 1.15, "dur": 4.0, "kata": "mengganggu kemampuan", "ease": "io"},
+          {"jenis": "pull", "ke": {"ukuran": "penuh"}, "dur": 3.0, "kata": "perpindahan konteks", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": 0, "y": 0,
+          "ekspresi": "kaget",
+          "pose": "santai",
+          "bicara": true,
+          "masuk": {"dari": "kiri", "t": 0, "dur": 1.2, "gaya": "jalan"},
+          "aksi": [
+            {"ekspresi": "mikir", "pose": "garuk", "kata": "mengganggu kemampuan"},
+            {"ekspresi": "tenang", "pose": "dagu", "kata": "perpindahan konteks"}
+          ]
+        }
+      ],
+      "teks": [
+        {
+          "isi": "Melewati Pintu Mengganggu Memori",
+          "gaya": "judul",
+          "posisi": "atas",
+          "kata": "mengganggu kemampuan",
+          "sampai": 4.5,
+          "ukuran": 46,
+          "warna": "merah"
+        }
+      ],
+      "benda": [
+        {"jenis": "silang", "x": 90, "y": -600, "skala": 1.2, "kata": "mengganggu kemampuan", "sampai": 4.0, "melayang": 15, "ikut": "raka", "dx": 80, "dy": -205}
+      ],
+      "efek": [
+        {"jenis": "vinyet", "kuat": 0.5, "t": 0}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "kamar",
+      "waktu": "siang",
+      "musik": "hangat",
+      "narasi": "Jadi, kalau suatu saat kamu masuk kamar lalu lupa mau ngapain, jangan buru-buru menyalahkan ingatanmu.",
+      "kamera": {
+        "awal": {"ukuran": "penuh", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "pull", "ke": {"ukuran": "penuh"}, "dur": 4.0, "kata": "jangan buru-buru", "ease": "io"},
+          {"jenis": "push", "kali": 1.12, "dur": 3.0, "kata": "menyalahkan", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": 0, "y": 0,
+          "ekspresi": "senyum",
+          "pose": "santai",
+          "bicara": true,
+          "aksi": [
+            {"ekspresi": "tenang", "pose": "lambai", "kata": "jangan buru-buru"},
+            {"pose": "tunjuk_atas", "kata": "menyalahkan"}
+          ]
+        }
+      ],
+      "balon": [
+        {"oleh": "raka", "teks": "Tenang, memorimu baik-baik saja kok!", "gaya": "bicara", "kata": "jangan buru-buru", "sampai": 5.0, "lebar": 460}
+      ],
+      "benda": [
+        {"jenis": "hati", "x": 90, "y": -600, "skala": 1.1, "kata": "jangan buru-buru", "sampai": 4.0, "melayang": 18, "ikut": "raka", "dx": 75, "dy": -200}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "padang",
+      "waktu": "sore",
+      "musik": "hangat",
+      "narasi": "Bisa jadi, kamu baru saja mengalami salah satu fenomena menarik tentang cara kerja otak manusia:",
+      "kamera": {
+        "awal": {"ukuran": "lebar", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "push", "kali": 1.15, "dur": 4.5, "kata": "fenomena menarik", "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": 0, "y": 0,
+          "ekspresi": "senang",
+          "pose": "tunjuk_atas",
+          "bicara": true,
+          "masuk": {"dari": "kiri", "t": 0, "dur": 1.5, "gaya": "jalan"},
+          "aksi": [
+            {"ekspresi": "bangga", "pose": "ide", "kata": "cara kerja otak"}
+          ]
+        }
+      ],
+      "benda": [
+        {"jenis": "kilau", "x": 90, "y": -600, "skala": 1.2, "kata": "fenomena menarik", "sampai": 5.0, "melayang": 20, "ikut": "raka", "dx": 80, "dy": -200},
+        {"jenis": "bohlam", "x": -80, "y": -580, "skala": 1.0, "kata": "cara kerja otak", "sampai": 4.5, "melayang": 15, "ikut": "raka", "dx": -70, "dy": -190}
+      ],
+      "transisi": "fade"
+    },
+
+    {
+      "latar": "padang",
+      "waktu": "sore",
+      "musik": "hangat",
+      "narasi": "Doorway Effect.",
+      "kamera": {
+        "awal": {"ukuran": "penuh", "fokus": "raka"},
+        "gerak": [
+          {"jenis": "pull", "ke": {"ukuran": "lebar"}, "dur": 5.0, "t": 0, "ease": "io"}
+        ]
+      },
+      "tokoh": [
+        {
+          "id": "raka",
+          "x": 0, "y": 0,
+          "ekspresi": "senang",
+          "pose": "lambai",
+          "bicara": true
+        }
+      ],
+      "teks": [
+        {
+          "isi": "DOORWAY EFFECT",
+          "gaya": "kata_besar",
+          "posisi": "atas",
+          "t": 0.5,
+          "ukuran": 72,
+          "warna": "kuning"
+        }
+      ],
+      "benda": [
+        {"jenis": "bintang", "x": 90, "y": -610, "skala": 1.1, "t": 0.8, "melayang": 20, "ikut": "raka", "dx": 80, "dy": -195}
+      ],
+      "efek": [
+        {"jenis": "vinyet", "kuat": 0.3, "t": 0}
+      ],
+      "transisi": "fade"
+    }
+
+  ]
+}

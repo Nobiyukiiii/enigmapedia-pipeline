@@ -1,0 +1,125 @@
+{
+ "durasi": 120.070563,
+ "fps": 30,
+ "ukuran": [
+  1080,
+  1920
+ ],
+ "vo": "d:\\Video\\proyek_gurita\\input/vo.mp3",
+ "adegan": [
+  {
+   "mulai": 0.0,
+   "selesai": 3.665,
+   "latar": "ruang_belajar",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 3.665,
+   "selesai": 7.682,
+   "latar": "ruang_tamu",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 7.682,
+   "selesai": 13.107,
+   "latar": "bawah_laut",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 13.107,
+   "selesai": 15.275,
+   "latar": "bawah_laut",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 15.275,
+   "selesai": 18.823,
+   "latar": "bawah_laut",
+   "musik": "santai"
+  },
+  {
+   "mulai": 18.823,
+   "selesai": 24.654,
+   "latar": "kelas",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 24.654,
+   "selesai": 29.884,
+   "latar": "kelas",
+   "musik": "semangat"
+  },
+  {
+   "mulai": 29.884,
+   "selesai": 36.109,
+   "latar": "bawah_laut",
+   "musik": "santai"
+  },
+  {
+   "mulai": 36.109,
+   "selesai": 42.331,
+   "latar": "bawah_laut",
+   "musik": "santai"
+  },
+  {
+   "mulai": 42.331,
+   "selesai": 50.03,
+   "latar": "ruang_belajar",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 50.03,
+   "selesai": 55.076,
+   "latar": "kelas",
+   "musik": "santai"
+  },
+  {
+   "mulai": 55.076,
+   "selesai": 60.224,
+   "latar": "bawah_laut",
+   "musik": "santai"
+  },
+  {
+   "mulai": 60.224,
+   "selesai": 68.678,
+   "latar": "bawah_laut",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 68.678,
+   "selesai": 80.967,
+   "latar": "bawah_laut",
+   "musik": "santai"
+  },
+  {
+   "mulai": 80.967,
+   "selesai": 88.352,
+   "latar": "ruang_belajar",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 88.352,
+   "selesai": 95.373,
+   "latar": "bawah_laut",
+   "musik": "santai"
+  },
+  {
+   "mulai": 95.373,
+   "selesai": 102.822,
+   "latar": "bawah_laut",
+   "musik": "hangat"
+  },
+  {
+   "mulai": 102.822,
+   "selesai": 111.231,
+   "latar": "padang",
+   "musik": "hangat"
+  },
+  {
+   "mulai": 111.231,
+   "selesai": 120.071,
+   "latar": "padang",
+   "musik": "hangat"
+  }
+ ]
+}

@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Sejarah VOC di Nusantara — Comic History</title>
+<style>
+  @font-face { font-family: 'IM Fell English'; font-style: normal; font-weight: 400; src: url('fonts/IMFeENrm28P.ttf') format('truetype'); }
+  @font-face { font-family: 'IM Fell English'; font-style: italic; font-weight: 400; src: url('fonts/IMFeENit28P.ttf') format('truetype'); }
+  @font-face { font-family: 'IM Fell English SC'; font-style: normal; font-weight: 400; src: url('fonts/IMFeENsc28P.ttf') format('truetype'); }
+  @font-face { font-family: 'Old Standard TT'; font-style: normal; font-weight: 400; src: url('fonts/OldStandard-Regular.ttf') format('truetype'); }
+  @font-face { font-family: 'Old Standard TT'; font-style: normal; font-weight: 700; src: url('fonts/OldStandard-Bold.ttf') format('truetype'); }
+  @font-face { font-family: 'Old Standard TT'; font-style: italic; font-weight: 400; src: url('fonts/OldStandard-Italic.ttf') format('truetype'); }
+  @font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; src: url('fonts/LilitaOne-Regular.ttf') format('truetype'); }
+  html, body { margin: 0; padding: 0; width: 1080px; height: 1920px; overflow: hidden; background: #2b2219; }
+  canvas { display: block; width: 1080px; height: 1920px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// ================================================================ LEMO TIMELINE HOOKS
+const DUR = 157.39;
+const EV = [];
+const TEXT_ITEMS = [];
+function E(t, type, opts = {}) { EV.push({ t: +t.toFixed(3), type, ...opts }); }
+function regText(id, text, t0, t1, opts = {}) {
+  TEXT_ITEMS.push({ id, text, t0: +t0.toFixed(2), t1: +t1.toFixed(2), ...opts });
+}
+
+// ================================================================ TIMELINE CONSTANTS
+const T = {
+  // Overview -> Panel 1 (0 - 15.5)
+  hookStamp: 10.6,
+  pushP1: 15.0,
+  // Panel 1: 1596 Banten (15.5 - 35.4)
+  p1Ship: 21.5,
+  p1Land: 24.5,
+  p1Trade: 28.0,
+  // Trans P1->P2 (35.4 - 36.2)
+  // Panel 2: 1602 VOC (36.2 - 64.3)
+  p2Cut1: 37.5,
+  p2Cut2: 39.2,
+  p2Pin: 41.0,
+  p2Stamp1: 49.0,
+  p2Stamp2: 57.5,
+  // Trans P2->P3 (64.3 - 65.0)
+  // Panel 3: 1619 Batavia (65.0 - 81.8)
+  p3Cut: 66.2,
+  p3Slap: 68.0,
+  p3Flag: 72.5,
+  // Trans P3->P4 (81.8 - 82.5)
+  // Panel 4: Korupsi & Utang (82.5 - 94.3)
+  p4Rip: 86.8,
+  p4Slip1: 87.5,
+  p4Slip2: 89.8,
+  // Trans P4->P5 (94.3 - 95.0)
+  // Panel 5: 1780-1784 Perang (95.0 - 110.9)
+  p5Clash: 96.5,
+  p5Tear: 102.5,
+  // Trans P5->P6 (110.9 - 111.7)
+  // Panel 6: 31 Des 1799 Bubar + Tabletop Tilt (111.7 - 139.5)
+  p6Stamp: 114.2,
+  p6Tilt: 121.5,
+  p6Pin1: 123.5,
+  p6Pin2: 125.5,
+  p6Pin3: 128.0,
+  p6Pin4: 131.0,
+  // Panel 7: Nusantara Pin & Full Page Pullback (139.5 - 157.39)
+  p7Pin: 141.0,
+  p7Pull: 145.5,
+  p7Title: 151.8,
+};
+
+// ================================================================ PALETTE
+const C = {
+  paper: '#F1E8D2', paperDark: '#DFD2B5', ink: '#2B2219', inkSoft: '#5A4A3A',
+  sea: '#A6CCD3', seaDeep: '#84AEB8', seaDark: '#3A4A54',
+  voc: '#3A5885', vocPatch: '#4B6FA1',
+  nus: '#C89B62', nusPatch: '#B8844A',
+  uk: '#963632', ukPatch: '#B04A44',
+  land: '#E3D5B8', landRim: '#EDE2CA',
+  red: '#C8463A', brass: '#D9B158', brassRim: '#9C7828',
+  caption: '#F5E9C4', table: '#7B6A57', tableDark: '#5C4E3F',
+};
+
+// ================================================================ MATH & EASING
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const inv = (a, b, t) => clamp((t - a) / (b - a), 0, 1);
+const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeInOut = t => { t = clamp(t, 0, 1); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; };
+const spring = t => {
+  t = clamp(t, 0, 1);
+  if (t === 0 || t === 1) return t;
+  return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
+};
+const popIn = (t, t0, d = 0.25) => spring(inv(t0, t0 + d, t));
+const twos = t => Math.floor(t * 12) / 12;
+function shake(t, t0, amp = 8, dur = 0.35) {
+  const u = t - t0;
+  if (u < 0 || u > dur) return [0, 0];
+  const d = Math.exp(-u * 10) * amp;
+  return [Math.sin(u * 95) * d, Math.cos(u * 120) * d * 0.7];
+}
+function wob(t, t0, amp = 4, freq = 6, dur = 0.5) {
+  const u = t - t0;
+  if (u < 0 || u > dur) return 0;
+  return Math.sin(u * freq * Math.PI * 2) * Math.exp(-u * 6) * amp;
+}
+
+// ================================================================ ASSETS
+let WORDS = [];
+let PARTS_INDEX = {};
+let PARTS_IMG = {};
+let MAP_GEO = [];
+let MAP_PATHS = []; // precomputed Canvas paths for Nusantara map
+
+// ================================================================ PUPPET RIGS
+const RIGS = {
+  voc: {
+    scale: 0.30,
+    torso: { id: 5, w: 448, h: 594, neck: [223, 63], shL: [54, 144], shR: [390, 145], hipL: [150, 505], hipR: [295, 505], waist: [224, 340] },
+    head: { w: 476, h: 496, neck: [259, 441], hatAt: [250, 108] },
+    hat: { id: 4, w: 514, h: 254, attach: [257, 220] },
+    uaL: { id: 6, w: 208, h: 458, sh: [127, 72], el: [113, 396] },
+    uaR: { id: 7, w: 228, h: 444, sh: [73, 69], el: [135, 387] },
+    faL: { id: 8, w: 226, h: 371, el: [100, 57], hand: [140, 320] },
+    faR: { id: 9, w: 262, h: 367, el: [84, 58], hand: [165, 310] },
+    legL: { id: 10, w: 290, h: 550, hip: [183, 70] },
+    legR: { id: 11, w: 330, h: 554, hip: [74, 75] },
+  },
+  nus: {
+    scale: 0.30,
+    torso: { id: 5, w: 486, h: 564, neck: [237, 67], shL: [99, 155], shR: [381, 156], hipL: [165, 500], hipR: [320, 500], waist: [243, 330] },
+    head: { w: 438, h: 506, neck: [216, 442], hatAt: [219, 118] },
+    hat: { id: 4, w: 394, h: 360, attach: [197, 270] },
+    uaL: { id: 6, w: 198, h: 308, sh: [130, 62], el: [68, 246] },
+    uaR: { id: 7, w: 198, h: 308, sh: [67, 68], el: [126, 246] },
+    faL: { id: 8, w: 204, h: 384, el: [102, 55], hand: [120, 335] },
+    faR: { id: 9, w: 204, h: 384, el: [130, 65], hand: [90, 335] },
+    legL: { id: 10, w: 330, h: 570, hip: [209, 72] },
+    legR: { id: 11, w: 330, h: 570, hip: [117, 71] },
+  },
+};
+RIGS.uk = JSON.parse(JSON.stringify(RIGS.voc));
+
+// ================================================================ TOPOJSON DECODER
+function decodeTopo(topo) {
+  const tf = topo.transform || { scale: [1, 1], translate: [0, 0] };
+  const arcs = topo.arcs.map(arc => {
+    let x = 0, y = 0;
+    return arc.map(pt => {
+      x += pt[0]; y += pt[1];
+      return [x * tf.scale[0] + tf.translate[0], y * tf.scale[1] + tf.translate[1]];
+    });
+  });
+  function ring(idxList) {
+    let pts = [];
+    for (const idx of idxList) {
+      const a = idx >= 0 ? arcs[idx] : arcs[~idx].slice().reverse();
+      pts = pts.concat(pts.length ? a.slice(1) : a);
+    }
+    return pts;
+  }
+  const res = [];
+  for (const g of topo.objects.countries.geometries) {
+    const name = g.properties?.name || '';
+    const polys = g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : [];
+    const rings = [];
+    for (const poly of polys) {
+      for (const r of poly) rings.push(ring(r));
+    }
+    res.push({ name, rings });
+  }
+  return res;
+}
+
+// Project lon/lat to Nusantara panel coords (1080x1920 or 1080x1400 map area)
+function projNus(lon, lat, cx = 540, cy = 860, sc = 22) {
+  // Center on Indonesia: lon 114, lat -2
+  const x = cx + (lon - 114) * sc;
+  const y = cy - (lat + 2) * sc * 1.05;
+  return [x, y];
+}
+
+// ================================================================ PAPER & DRAW PRIMITIVES
+let NOISE_CANVAS = null;
+function makePaperGrain() {
+  if (NOISE_CANVAS) return NOISE_CANVAS;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const img = g.createImageData(256, 256);
+  let seed = 1337;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 220 + (rand() - 0.5) * 35;
+    img.data[i] = v; img.data[i+1] = v - 6; img.data[i+2] = v - 16; img.data[i+3] = 28;
+  }
+  g.putImageData(img, 0, 0);
+  NOISE_CANVAS = c;
+  return c;
+}
+
+function drawNusantaraMap(g, W, H, opts = {}) {
+  const cx = opts.cx ?? W * 0.5;
+  const cy = opts.cy ?? H * 0.5;
+  const sc = opts.sc ?? 24;
+  const dark = !!opts.dark;
+
+  // Sea background
+  g.fillStyle = dark ? C.seaDark : C.sea;
+  g.fillRect(0, 0, W, H);
+
+  // Graticule dashed lines
+  g.save();
+  g.strokeStyle = dark ? 'rgba(241,232,210,0.12)' : 'rgba(43,34,25,0.12)';
+  g.lineWidth = 1.2;
+  g.setLineDash([8, 8]);
+  for (let lon = 90; lon <= 145; lon += 5) {
+    const [x] = projNus(lon, 0, cx, cy, sc);
+    if (x >= 0 && x <= W) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  }
+  for (let lat = -15; lat <= 10; lat += 5) {
+    const [, y] = projNus(114, lat, cx, cy, sc);
+    if (y >= 0 && y <= H) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  }
+  g.restore();
+
+  // Coast ripples & islands
+  for (const country of MAP_GEO) {
+    const isID = country.name === 'Indonesia';
+    const fill = dark ? (isID ? '#6B6254' : '#534D43') : (isID ? '#E8D8B8' : '#D5C9AC');
+    g.save();
+    for (const r of country.rings) {
+      if (r.length < 3) continue;
+      g.beginPath();
+      for (let i = 0; i < r.length; i++) {
+        const [px, py] = projNus(r[i][0], r[i][1], cx, cy, sc);
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.closePath();
+      // Outer ripple
+      if (!dark) {
+        g.strokeStyle = 'rgba(43,34,25,0.10)';
+        g.lineWidth = 10;
+        g.stroke();
+        g.strokeStyle = 'rgba(43,34,25,0.16)';
+        g.lineWidth = 4;
+        g.stroke();
+      }
+      g.fillStyle = fill;
+      g.fill();
+      g.strokeStyle = C.ink;
+      g.lineWidth = 1.6;
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // Compass rose in top-right corner of map
+  if (!opts.noCompass) {
+    drawCompass(g, W - 110, 180, 42, dark ? '#DFD2B5' : C.ink);
+  }
+  // Paper texture overlay
+  const pat = g.createPattern(makePaperGrain(), 'repeat');
+  g.fillStyle = pat;
+  g.fillRect(0, 0, W, H);
+}
+
+function drawCompass(g, x, y, r, col) {
+  g.save();
+  g.translate(x, y);
+  g.strokeStyle = col; g.fillStyle = col;
+  g.lineWidth = 1.5;
+  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+  for (let i = 0; i < 4; i++) {
+    g.save(); g.rotate(i * Math.PI / 2);
+    g.beginPath(); g.moveTo(0, -r * 0.9); g.lineTo(r * 0.16, 0); g.lineTo(0, 0); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(0, -r * 0.9); g.lineTo(-r * 0.16, 0); g.lineTo(0, 0); g.closePath(); g.stroke();
+    g.restore();
+  }
+  g.font = '14px "IM Fell English SC"';
+  g.textAlign = 'center';
+  g.fillText('U', 0, -r - 6);
+  g.restore();
+}
+
+function mapLabel(g, text, x, y, size = 24, col = C.ink) {
+  g.save();
+  g.font = `${size}px "IM Fell English SC"`;
+  g.fillStyle = col;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text.split('').join('\u200A'), x, y);
+  g.restore();
+}
+
+// ================================================================ DRAW PUPPET
+function drawPart(g, sh, id, px, py, rot = 0, flipX = false, scale = 1) {
+  const img = PARTS_IMG[`${sh}_${id}`];
+  if (!img) return;
+  g.save();
+  g.rotate(rot);
+  if (flipX) g.scale(-1, 1);
+  g.scale(scale, scale);
+  g.drawImage(img, -px, -py);
+  g.restore();
+}
+
+function drawPuppet(g, sh, x, y, pose = {}, t = 0) {
+  const rig = RIGS[sh];
+  if (!rig) return;
+  const sc = (pose.scale ?? 1) * rig.scale;
+  const dir = pose.dir ?? 1; // 1 = right, -1 = left
+  const headIdx = pose.head ?? 0;
+  const lean = pose.lean ?? 0;
+  const bob = pose.bob ?? 0;
+  const legA = pose.legA ?? 0;
+  const legB = pose.legB ?? 0;
+  const armL = pose.armL ?? { sh: 0.12, el: -0.18 };
+  const armR = pose.armR ?? { sh: -0.12, el: 0.18 };
+  const hatLift = pose.hatLift ?? 0;
+
+  g.save();
+  g.translate(x, y + bob);
+  // Ground shadow scaled dynamically
+  g.save();
+  g.fillStyle = 'rgba(43,34,25,0.22)';
+  g.beginPath();
+  g.ellipse(0, 610 * sc, 160 * sc, 40 * sc, 0, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+
+  g.scale(dir * sc, sc);
+  g.rotate(lean);
+
+  // Legs
+  g.save();
+  g.translate(rig.torso.hipL[0] - rig.torso.waist[0], rig.torso.hipL[1] - rig.torso.waist[1]);
+  drawPart(g, sh, 10, rig.legL.hip[0], rig.legL.hip[1], legA);
+  g.restore();
+
+  g.save();
+  g.translate(rig.torso.hipR[0] - rig.torso.waist[0], rig.torso.hipR[1] - rig.torso.waist[1]);
+  drawPart(g, sh, 11, rig.legR.hip[0], rig.legR.hip[1], legB);
+  g.restore();
+
+  // Back arm (L)
+  g.save();
+  g.translate(rig.torso.shL[0] - rig.torso.waist[0], rig.torso.shL[1] - rig.torso.waist[1]);
+  g.rotate(armL.sh);
+  drawPart(g, sh, 6, rig.uaL.sh[0], rig.uaL.sh[1], 0);
+  g.translate(rig.uaL.el[0] - rig.uaL.sh[0], rig.uaL.el[1] - rig.uaL.sh[1]);
+  g.rotate(armL.el);
+  drawPart(g, sh, 8, rig.faL.el[0], rig.faL.el[1], 0);
+  g.restore();
+
+  // Torso
+  drawPart(g, sh, 5, rig.torso.waist[0], rig.torso.waist[1], 0);
+
+  // Head + Hat
+  g.save();
+  g.translate(rig.torso.neck[0] - rig.torso.waist[0], rig.torso.neck[1] - rig.torso.waist[1]);
+  g.rotate(pose.headRot ?? 0);
+  const hpop = pose.headPop ?? 1;
+  g.scale(hpop, hpop);
+  drawPart(g, sh, headIdx, rig.head.neck[0], rig.head.neck[1], 0);
+  // Hat
+  g.save();
+  g.translate(rig.head.hatAt[0] - rig.head.neck[0], rig.head.hatAt[1] - rig.head.neck[1] - hatLift);
+  g.rotate(pose.hatRot ?? 0);
+  drawPart(g, sh, 4, rig.hat.attach[0], rig.hat.attach[1], 0);
+  g.restore();
+  g.restore();
+
+  // Front arm (R)
+  g.save();
+  g.translate(rig.torso.shR[0] - rig.torso.waist[0], rig.torso.shR[1] - rig.torso.waist[1]);
+  g.rotate(armR.sh);
+  drawPart(g, sh, 7, rig.uaR.sh[0], rig.uaR.sh[1], 0);
+  g.translate(rig.uaR.el[0] - rig.uaR.sh[0], rig.uaR.el[1] - rig.uaR.sh[1]);
+  g.rotate(armR.el);
+  drawPart(g, sh, 9, rig.faR.el[0], rig.faR.el[1], 0);
+  g.restore();
+
+  g.restore();
+}
+
+// ================================================================ PAPER PROPS & UI
+function drawShip(g, x, y, sc = 1, col = C.voc, dir = 1) {
+  g.save();
+  g.translate(x, y);
+  g.scale(dir * sc, sc);
+  // Drop shadow
+  g.fillStyle = 'rgba(43,34,25,0.25)';
+  g.beginPath(); g.ellipse(6, 22, 58, 12, 0, 0, Math.PI * 2); g.fill();
+  // Hull
+  g.fillStyle = '#7A5230';
+  g.strokeStyle = C.ink; g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(-55, 0); g.lineTo(55, 0); g.lineTo(38, 22); g.lineTo(-42, 22); g.closePath();
+  g.fill(); g.stroke();
+  // Masts & sails
+  g.fillStyle = C.paper;
+  g.beginPath(); g.moveTo(-18, -5); g.lineTo(-18, -68); g.lineTo(18, -48); g.lineTo(14, -8); g.closePath();
+  g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(15, -5); g.lineTo(15, -52); g.lineTo(42, -35); g.lineTo(38, -8); g.closePath();
+  g.fill(); g.stroke();
+  // Pennant
+  g.fillStyle = col;
+  g.beginPath(); g.moveTo(-18, -68); g.lineTo(-36, -62); g.lineTo(-18, -56); g.closePath(); g.fill();
+  g.restore();
+}
+
+function drawCoin(g, x, y, r = 20, label = '') {
+  g.save();
+  g.translate(x, y);
+  g.fillStyle = 'rgba(43,34,25,0.2)';
+  g.beginPath(); g.arc(4, 5, r, 0, Math.PI * 2); g.fill();
+  g.fillStyle = C.brass;
+  g.strokeStyle = C.ink; g.lineWidth = 2.5;
+  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.strokeStyle = C.brassRim; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(0, 0, r * 0.76, 0, Math.PI * 2); g.stroke();
+  if (label) {
+    g.fillStyle = C.ink;
+    g.font = `bold ${Math.round(r * 0.7)}px "Old Standard TT"`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(label, 0, 1);
+  }
+  g.restore();
+}
+
+function drawSpice(g, x, y, sc = 1) {
+  // Paper spice sack / nutmeg & cloves icon
+  g.save();
+  g.translate(x, y); g.scale(sc, sc);
+  g.fillStyle = 'rgba(43,34,25,0.2)';
+  g.beginPath(); g.ellipse(4, 18, 28, 10, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#C99E67'; g.strokeStyle = C.ink; g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(-22, 16); g.quadraticCurveTo(-28, -10, -10, -20);
+  g.lineTo(10, -20); g.quadraticCurveTo(28, -10, 22, 16); g.closePath();
+  g.fill(); g.stroke();
+  // Tied top
+  g.fillStyle = '#A87943';
+  g.beginPath(); g.moveTo(-12, -20); g.lineTo(-18, -32); g.lineTo(18, -32); g.lineTo(12, -20); g.closePath();
+  g.fill(); g.stroke();
+  // Star spice mark
+  g.fillStyle = '#6E3219';
+  g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+
+function drawPaperSlip(g, x, y, w, h, title, sub, col = C.paper, rot = 0, elev = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  // Shadow based on height
+  const shOff = 4 + elev * 32;
+  g.fillStyle = `rgba(43,34,25,${0.25 - elev * 0.08})`;
+  g.fillRect(-w/2 + shOff, -h/2 + shOff, w, h);
+  // Paper card
+  g.fillStyle = col;
+  g.strokeStyle = C.ink; g.lineWidth = 2.8;
+  g.fillRect(-w/2, -h/2, w, h);
+  g.strokeRect(-w/2, -h/2, w, h);
+  // Dashed inner rule
+  g.save();
+  g.setLineDash([6, 5]);
+  g.strokeStyle = 'rgba(43,34,25,0.35)';
+  g.lineWidth = 1.5;
+  g.strokeRect(-w/2 + 8, -h/2 + 8, w - 16, h - 16);
+  g.restore();
+  // Text
+  g.fillStyle = C.ink;
+  g.font = `bold ${Math.min(34, h * 0.38)}px "Old Standard TT"`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(title, 0, sub ? -h * 0.14 : 0);
+  if (sub) {
+    g.font = `italic ${Math.min(24, h * 0.24)}px "IM Fell English"`;
+    g.fillStyle = C.inkSoft;
+    g.fillText(sub, 0, h * 0.2);
+  }
+  g.restore();
+}
+
+function drawStamp(g, x, y, text, scale = 1, rot = -0.14, col = C.red) {
+  if (scale <= 0.01) return;
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.scale(scale, scale);
+  g.font = 'bold 38px "Lilita One"';
+  const tw = g.measureText(text).width + 38;
+  const th = 58;
+  g.fillStyle = 'rgba(241,232,210,0.92)';
+  g.fillRect(-tw/2, -th/2, tw, th);
+  g.strokeStyle = col; g.lineWidth = 5;
+  g.strokeRect(-tw/2, -th/2, tw, th);
+  g.strokeRect(-tw/2 + 5, -th/2 + 5, tw - 10, th - 10);
+  g.fillStyle = col;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 0, 2);
+  g.restore();
+}
+
+function drawScissors(g, x, y, ang = 0, open = 0.3) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang);
+  g.fillStyle = 'rgba(43,34,25,0.25)';
+  g.fillRect(-4, 8, 50, 12);
+  // Blades
+  for (const s of [-1, 1]) {
+    g.save();
+    g.rotate(s * open);
+    g.fillStyle = '#C9CFD4'; g.strokeStyle = C.ink; g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(-10, -4); g.lineTo(52, 0); g.lineTo(-10, 6); g.closePath();
+    g.fill(); g.stroke();
+    // Red handle
+    g.strokeStyle = C.red; g.lineWidth = 5;
+    g.beginPath(); g.arc(-26, s * 10, 12, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  }
+  // Pivot pin
+  g.fillStyle = C.brass; g.strokeStyle = C.ink; g.lineWidth = 2;
+  g.beginPath(); g.arc(0, 0, 5, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.restore();
+}
+
+function drawPin(g, x, y, sc = 1, label = '') {
+  if (sc <= 0.01) return;
+  g.save();
+  g.translate(x, y);
+  g.scale(sc, sc);
+  g.fillStyle = 'rgba(43,34,25,0.3)';
+  g.beginPath(); g.ellipse(4, 6, 12, 8, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = C.brass; g.strokeStyle = C.ink; g.lineWidth = 2.5;
+  g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = '#F7DF94';
+  g.beginPath(); g.arc(-3, -3, 3.5, 0, Math.PI * 2); g.fill();
+  if (label) {
+    g.font = 'bold 22px "IM Fell English SC"';
+    const tw = g.measureText(label).width + 20;
+    g.fillStyle = C.caption; g.strokeStyle = C.ink; g.lineWidth = 2;
+    g.fillRect(-tw/2, -46, tw, 30); g.strokeRect(-tw/2, -46, tw, 30);
+    g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(label, 0, -31);
+  }
+  g.restore();
+}
+
+function yearTag(g, t, t0, x, y, yr, label, id) {
+  const k = popIn(t, t0, 0.25);
+  if (k <= 0.01) return;
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  g.font = 'bold 42px "Old Standard TT"';
+  const w1 = g.measureText(yr).width;
+  g.font = '24px "IM Fell English"';
+  const w2 = label ? g.measureText(label).width : 0;
+  const bw = Math.max(w1, w2) + 34;
+  const bh = label ? 88 : 56;
+  g.fillStyle = 'rgba(43,34,25,0.22)'; g.fillRect(5, 5, bw, bh);
+  g.fillStyle = C.paper; g.strokeStyle = C.ink; g.lineWidth = 2.5;
+  g.fillRect(0, 0, bw, bh); g.strokeRect(0, 0, bw, bh);
+  g.fillStyle = C.ink; g.font = 'bold 42px "Old Standard TT"';
+  g.textAlign = 'left'; g.textBaseline = 'top';
+  g.fillText(yr, 16, 8);
+  if (label) {
+    g.strokeStyle = C.ink; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(14, 52); g.lineTo(bw - 14, 52); g.stroke();
+    g.font = '24px "IM Fell English"';
+    g.fillText(label, 16, 56);
+  }
+  g.restore();
+}
+
+function bubble(g, id, text, x, y, target, k) {
+  if (k <= 0.01) return;
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  g.font = 'bold 34px "Lilita One"';
+  const tw = g.measureText(text).width + 38;
+  const th = 56;
+  // Tail
+  if (target) {
+    const dx = target[0] - x, dy = target[1] - y;
+    g.fillStyle = C.paper; g.strokeStyle = C.ink; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(-10, th/2 - 4); g.lineTo(dx * 0.55, dy * 0.55); g.lineTo(12, th/2 - 4); g.closePath();
+    g.fill(); g.stroke();
+  }
+  g.fillStyle = 'rgba(43,34,25,0.22)'; g.fillRect(-tw/2 + 5, -th/2 + 5, tw, th);
+  g.fillStyle = C.paper; g.strokeStyle = C.ink; g.lineWidth = 3;
+  g.fillRect(-tw/2, -th/2, tw, th); g.strokeRect(-tw/2, -th/2, tw, th);
+  g.fillStyle = C.red; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 0, 2);
+  g.restore();
+}
+
+function speedLines(g, W, H, k) {
+  if (k <= 0.01) return;
+  g.save();
+  g.strokeStyle = `rgba(43,34,25,${0.45 * k})`;
+  g.lineWidth = 3;
+  for (let i = 0; i < 18; i++) {
+    const y = (i / 18) * H;
+    const x0 = ((i * 197) % 400);
+    g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + 380, y - 110); g.stroke();
+  }
+  g.restore();
+}
+
+// Additional props for richer scenes
+function drawFort(g, x, y, sc = 1) {
+  g.save(); g.translate(x, y); g.scale(sc, sc);
+  g.fillStyle = 'rgba(43,34,25,0.22)'; g.fillRect(-52, 8, 114, 34);
+  g.fillStyle = '#C2B299'; g.strokeStyle = C.ink; g.lineWidth = 2.5;
+  // Wall & bastions
+  g.fillRect(-55, -18, 110, 50); g.strokeRect(-55, -18, 110, 50);
+  for (const bx of [-55, 25]) {
+    g.fillStyle = '#B09D82'; g.fillRect(bx, -34, 30, 66); g.strokeRect(bx, -34, 30, 66);
+    g.fillStyle = C.red; g.beginPath(); g.moveTo(bx, -34); g.lineTo(bx + 15, -50); g.lineTo(bx + 30, -34); g.closePath(); g.fill(); g.stroke();
+  }
+  // Gate
+  g.fillStyle = '#5A422E'; g.beginPath(); g.arc(0, 32, 16, Math.PI, 0); g.fill(); g.stroke();
+  g.restore();
+}
+
+function drawCrate(g, x, y, sc = 1) {
+  g.save(); g.translate(x, y); g.scale(sc, sc);
+  g.fillStyle = 'rgba(43,34,25,0.2)'; g.fillRect(-18, -14, 42, 38);
+  g.fillStyle = '#B88952'; g.strokeStyle = C.ink; g.lineWidth = 2.2;
+  g.fillRect(-20, -18, 40, 36); g.strokeRect(-20, -18, 40, 36);
+  g.beginPath(); g.moveTo(-20, -18); g.lineTo(20, 18); g.moveTo(20, -18); g.lineTo(-20, 18); g.stroke();
+  g.restore();
+}
+
+function drawBalanceScale(g, x, y, tilt = 0.25) {
+  g.save(); g.translate(x, y);
+  // Stand
+  g.fillStyle = C.brassRim; g.strokeStyle = C.ink; g.lineWidth = 2.5;
+  g.fillRect(-8, -70, 16, 130); g.strokeRect(-8, -70, 16, 130);
+  g.fillRect(-45, 55, 90, 16); g.strokeRect(-45, 55, 90, 16);
+  // Beam
+  g.save(); g.translate(0, -65); g.rotate(tilt);
+  g.fillStyle = C.brass; g.fillRect(-120, -6, 240, 12); g.strokeRect(-120, -6, 240, 12);
+  // Left pan (Kas) & Right pan (Utang)
+  for (const [sx, lbl, col] of [[-110, 'KAS', C.paper], [110, 'UTANG', '#E6B8AF']]) {
+    g.save(); g.translate(sx, 0); g.rotate(-tilt);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(-24, 55); g.moveTo(0, 0); g.lineTo(24, 55); g.stroke();
+    g.fillStyle = col; g.fillRect(-32, 55, 64, 24); g.strokeRect(-32, 55, 64, 24);
+    g.fillStyle = C.ink; g.font = 'bold 16px "Old Standard TT"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(lbl, 0, 67);
+    g.restore();
+  }
+  g.restore();
+  g.restore();
+}
+
+function drawChartDown(g, x, y, w, h, progress = 1) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = 'rgba(43,34,25,0.25)'; g.fillRect(-w/2 + 6, -h/2 + 6, w, h);
+  g.fillStyle = C.paper; g.strokeStyle = C.ink; g.lineWidth = 2.5;
+  g.fillRect(-w/2, -h/2, w, h); g.strokeRect(-w/2, -h/2, w, h);
+  // Grid
+  g.strokeStyle = 'rgba(43,34,25,0.15)'; g.lineWidth = 1;
+  for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(-w/2+15, i*22); g.lineTo(w/2-15, i*22); g.stroke(); }
+  // Jagged red line dropping
+  const pts = [[-0.4, -0.25], [-0.2, -0.3], [0, -0.05], [0.2, 0.2], [0.42, 0.38]];
+  g.strokeStyle = C.red; g.lineWidth = 5;
+  g.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const px = pts[i][0] * w, py = pts[i][1] * h * progress;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+  }
+  g.stroke();
+  g.fillStyle = C.ink; g.font = 'bold 18px "Old Standard TT"'; g.textAlign = 'center';
+  g.fillText('LABA VOC ANJLOK', 0, -h/2 + 20);
+  g.restore();
+}
+
+// ================================================================ PANELS (7 PANELS ON COMIC PAGE)
+// Page size: 2240 x 4040 on desk
+const PANELS = [
+  { id: 'p1', x: 40,   y: 40,   w: 1040, h: 1280, scene: scene1596, tc: t => clamp(t, 0, 36.2) },
+  { id: 'p2', x: 1120, y: 40,   w: 1080, h: 1280, scene: scene1602, tc: t => clamp(t, 35.4, 65.0) },
+  { id: 'p3', x: 40,   y: 1360, w: 1040, h: 1280, scene: scene1619, tc: t => clamp(t, 64.3, 82.5) },
+  { id: 'p4', x: 1120, y: 1360, w: 1080, h: 1280, scene: sceneKorupsi, tc: t => clamp(t, 81.8, 95.0) },
+  { id: 'p5', x: 1120, y: 2680, w: 1080, h: 1280, scene: scene1780, tc: t => clamp(t, 94.3, 111.7) },
+  { id: 'p6', x: 40,   y: 2680, w: 1040, h: 1280, scene: scene1799, tc: t => clamp(t, 110.9, 145.5) },
+  { id: 'p7', x: 580,  y: 2680, w: 1080, h: 1280, scene: sceneEnd,  tc: t => clamp(t, 145.5, 157.39), isEnd: true },
+];
+// Clean 2x3 + wide bottom or 7-panel comic grid:
+// Row 1: p1 (0..1080), p2 (1140..2220)
+// Row 2: p3 (0..1080), p4 (1140..2220)
+// Row 3: p5 (0..1080), p6 (1140..2220)
+// Row 4: p7 (570..1650) -> centered wide end panel!
+PANELS[0].x = 40;   PANELS[0].y = 40;   PANELS[0].w = 1080; PANELS[0].h = 1920;
+PANELS[1].x = 1180; PANELS[1].y = 40;   PANELS[1].w = 1080; PANELS[1].h = 1920;
+PANELS[2].x = 40;   PANELS[2].y = 2020; PANELS[2].w = 1080; PANELS[2].h = 1920;
+PANELS[3].x = 1180; PANELS[3].y = 2020; PANELS[3].w = 1080; PANELS[3].h = 1920;
+PANELS[4].x = 40;   PANELS[4].y = 4000; PANELS[4].w = 1080; PANELS[4].h = 1920;
+PANELS[5].x = 1180; PANELS[5].y = 4000; PANELS[5].w = 1080; PANELS[5].h = 1920;
+PANELS[6].x = 610;  PANELS[6].y = 5980; PANELS[6].w = 1080; PANELS[6].h = 1920;
+
+const PAGE_W = 2300, PAGE_H = 7960;
+
+// ================================================================ SCENES
+function scene1596(g, t, W, H) {
+  drawNusantaraMap(g, W, H, { cx: 600, cy: 840, sc: 25 });
+  mapLabel(g, 'SUMATRA', 260, 620, 24);
+  mapLabel(g, 'JAWA', 480, 920, 26);
+  mapLabel(g, 'KALIMANTAN', 580, 560, 22);
+  mapLabel(g, 'SULAWESI', 760, 680, 20);
+  mapLabel(g, 'MALUKU', 880, 790, 20, C.red);
+  mapLabel(g, 'BANTEN', 360, 880, 22, C.red);
+
+  // Dashed sea routes: arrival to Banten + spice route to Maluku
+  const ru = inv(16, 25, t);
+  g.save();
+  g.strokeStyle = C.red; g.lineWidth = 4; g.setLineDash([10, 8]);
+  g.beginPath(); g.moveTo(60, 720); g.quadraticCurveTo(180, 840, 355, 875);
+  g.lineDashOffset = -t * 30;
+  if (ru > 0) g.stroke();
+  g.strokeStyle = 'rgba(43,34,25,0.45)'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(420, 880); g.quadraticCurveTo(640, 840, 860, 790);
+  if (t > 27) g.stroke();
+  g.restore();
+
+  // Fleet of 3 Dutch ships sailing in
+  const su = easeOut(inv(19, 25.5, t));
+  const sx = lerp(60, 300, su), sy = lerp(710, 865, su) + Math.sin(t * 4) * 5;
+  drawShip(g, sx - 85, sy - 40, 0.72, C.voc, 1);
+  drawShip(g, sx - 40, sy + 35, 0.80, C.voc, 1);
+  drawShip(g, sx, sy, 0.98, C.voc, 1);
+
+  // Harbor crates & spices around Banten & Maluku
+  const spK = popIn(t, 27.5, 0.3);
+  if (spK > 0) {
+    drawCrate(g, 430, 1020, 0.95 * spK);
+    drawSpice(g, 490, 1030, 1.0 * spK);
+    drawSpice(g, 560, 1045, 0.9 * spK);
+    drawSpice(g, 875, 840, 0.8 * spK);
+  }
+  if (t > 29) {
+    drawCoin(g, 370, 1040, 20 * popIn(t, 29, 0.25), 'ƒ');
+    drawCoin(g, 405, 1065, 18 * popIn(t, 29.4, 0.25), 'ƒ');
+  }
+
+  // Puppets placed neatly at lower stage so map stays clear
+  const tq = twos(t);
+  const wave = Math.sin(tq * 5) * 0.15;
+  drawPuppet(g, 'nus', 790, 1255, {
+    head: t < 27 ? 0 : 1, dir: -1, scale: 1.0,
+    bob: Math.sin(tq * 4) * 3,
+    armL: { sh: 0.18 + wave * 0.4, el: -0.25 },
+    armR: { sh: (t > 28 ? -0.45 : -0.15) + wave, el: -0.3 },
+  }, tq);
+
+  const vocX = lerp(-100, 270, easeOut(inv(22, 26, t)));
+  drawPuppet(g, 'voc', vocX, 1265, {
+    head: t > 28 ? 1 : 0, dir: 1, scale: 1.0,
+    bob: Math.abs(Math.sin(tq * 6)) * (t < 26 ? -10 : 0),
+    armL: { sh: 0.15, el: -0.2 },
+    armR: { sh: (t > 28 ? -0.42 : -0.15) - wave, el: 0.25 },
+  }, tq);
+
+  if (t > 29.5 && t < 34.5) {
+    bubble(g, 'rempah', 'REMPAH!', 340, 1070, [290, 1140], popIn(t, 29.6, 0.25));
+  }
+
+  if (t >= 0.3 && t < 15.5) {
+    drawPaperSlip(g, W/2, 340, 740, 160, 'PERUSAHAAN TERKAYA?', 'Tentara, kapal perang, taklukkan wilayah', C.caption, -0.02, 0.2);
+    if (t >= T.hookStamp) {
+      drawStamp(g, W/2, 520, 'BANGKRUT!', popIn(t, T.hookStamp, 0.2), -0.1);
+    }
+  }
+  yearTag(g, t, 21.0, 90, 160, '1596', 'Tiba di Banten', 'y1596');
+}
+
+function scene1602(g, t, W, H) {
+  drawNusantaraMap(g, W, H, { cx: 540, cy: 860, sc: 20 });
+  // Paper charter in center-upper area
+  drawPaperSlip(g, W/2, 680, 780, 540, 'PIAGAM 20 MARET 1602', 'Vereenigde Oostindische Compagnie', C.paper, 0, 0.15);
+
+  // 4 small merchant company slips merging & pinned into VOC
+  const merged = easeOut(inv(41.0, 42.5, t));
+  drawPaperSlip(g, lerp(250, 390, merged), lerp(530, 620, merged), 220, 95, 'KONGSI A', 'Amsterdam', '#E7D8B6', -0.07 * (1 - merged), 0.1);
+  drawPaperSlip(g, lerp(830, 690, merged), lerp(530, 620, merged), 220, 95, 'KONGSI B', 'Zeeland', '#DFCEA9', 0.07 * (1 - merged), 0.1);
+  drawPaperSlip(g, lerp(250, 390, merged), lerp(810, 730, merged), 220, 95, 'KONGSI C', 'Rotterdam', '#E7D8B6', 0.05 * (1 - merged), 0.1);
+  drawPaperSlip(g, lerp(830, 690, merged), lerp(810, 730, merged), 220, 95, 'KONGSI D', 'Delft', '#DFCEA9', -0.05 * (1 - merged), 0.1);
+
+  if (t > 37.2 && t < 41.2) {
+    const sx = lerp(180, 880, inv(37.2, 41.2, t));
+    drawScissors(g, sx, 620 + Math.sin(t * 8) * 20, -0.2, 0.25 + Math.sin(t * 25) * 0.2);
+  }
+  if (t >= T.p2Pin) {
+    drawPin(g, W/2, 675, popIn(t, T.p2Pin, 0.25), 'VOC');
+  }
+
+  // Privilege stamps + props on desk
+  if (t >= T.p2Stamp1) {
+    drawStamp(g, 350, 845, 'MONOPOLI', popIn(t, T.p2Stamp1, 0.2), -0.1);
+  }
+  if (t >= T.p2Stamp2) {
+    drawStamp(g, 720, 855, 'TENTARA', popIn(t, T.p2Stamp2, 0.2), 0.08);
+  }
+  // Ships & coins flanking the lower stage
+  drawShip(g, 210, 1140 + Math.sin(t*3)*4, 0.85, C.voc, 1);
+  drawCoin(g, 340, 1230, 22, 'ƒ');
+  drawCoin(g, 385, 1255, 20, 'ƒ');
+  drawCrate(g, 450, 1245, 0.9);
+
+  const tq = twos(t);
+  drawPuppet(g, 'voc', 770, 1255, {
+    head: t > 48 ? 1 : 0, dir: -1, scale: 1.0,
+    bob: Math.sin(tq * 3) * 3,
+    armL: { sh: 0.15, el: -0.2 },
+    armR: { sh: t > 52 ? -0.48 : -0.15, el: -0.25 },
+  }, tq);
+
+  if (t > 53 && t < 58) {
+    bubble(g, 'monopoli', 'MILIK KAMI!', 690, 1020, [750, 1140], popIn(t, 53.2, 0.25));
+  }
+  yearTag(g, t, 36.5, 90, 160, '1602', 'Kelahiran VOC', 'y1602');
+}
+
+function scene1619(g, t, W, H) {
+  drawNusantaraMap(g, W, H, { cx: 640, cy: 860, sc: 30 });
+  mapLabel(g, 'SUMATRA', 260, 560, 24);
+  mapLabel(g, 'JAWA', 540, 960, 30);
+  mapLabel(g, 'KALIMANTAN', 650, 520, 24);
+
+  // Jayakarta slip -> covered by Batavia patch + fort
+  drawPaperSlip(g, 520, 740, 440, 180, 'JAYAKARTA', 'Pelabuhan Nusantara', C.nusPatch, -0.03, 0.05);
+
+  if (t > T.p3Cut && t < T.p3Slap) {
+    const cu = inv(T.p3Cut, T.p3Slap, t);
+    drawScissors(g, lerp(250, 780, cu), 740, 0, 0.2 + Math.sin(t * 24) * 0.2);
+  }
+  if (t >= T.p3Slap - 0.3) {
+    const u = easeOut(inv(T.p3Slap - 0.3, T.p3Slap, t));
+    drawPaperSlip(g, 530, lerp(440, 735, u), 460, 195, 'BATAVIA', 'Pusat Kekuasaan Asia', '#8AA7D1', 0.02, 1 - u);
+  }
+  if (t >= T.p3Flag) {
+    drawFort(g, 530, 870, popIn(t, T.p3Flag, 0.3) * 0.95);
+    drawPin(g, 530, 665, popIn(t, T.p3Flag, 0.25), '1619');
+  }
+  // Ships guarding Batavia coast
+  drawShip(g, 230, 840 + Math.sin(t*3)*4, 0.78, C.voc, 1);
+  drawShip(g, 830, 850 + Math.cos(t*3)*4, 0.72, C.voc, -1);
+
+  const tq = twos(t);
+  drawPuppet(g, 'nus', 830, 1255, {
+    head: 2, dir: -1, scale: 0.96,
+    lean: 0.08,
+    armL: { sh: 0.25, el: -0.35 }, armR: { sh: 0.2, el: -0.3 },
+  }, tq);
+
+  drawPuppet(g, 'voc', 270, 1255, {
+    head: 2, dir: 1, scale: 1.0,
+    bob: wob(t, T.p3Slap, 8, 8, 0.4),
+    armL: { sh: 0.15, el: -0.2 },
+    armR: { sh: -0.45, el: 0.25 },
+  }, tq);
+
+  yearTag(g, t, 65.2, 90, 160, '1619', 'Batavia Direbut', 'y1619');
+}
+
+function sceneKorupsi(g, t, W, H) {
+  drawNusantaraMap(g, W, H, { cx: 540, cy: 880, sc: 18 });
+  // Balance scale tilted toward debt + ledger ripping
+  const ripU = easeOut(inv(T.p4Rip, T.p4Rip + 0.6, t));
+  drawBalanceScale(g, 260, 1090, 0.15 + ripU * 0.22);
+
+  drawPaperSlip(g, 540, 660, 680, 320, 'KAS VOC', 'Neraca Keuangan', C.paper, 0, 0.1);
+  if (ripU > 0) {
+    g.save();
+    g.strokeStyle = C.red; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(220, 660);
+    for (let i = 1; i <= 8; i++) g.lineTo(220 + i * 80, 660 + (i % 2 ? -22 : 22) * ripU);
+    g.stroke(); g.restore();
+    for (let i = 0; i < 6; i++) {
+      drawCoin(g, 330 + i * 75, 720 + ripU * (160 + i * 28), 18, 'ƒ');
+    }
+  }
+
+  if (t >= T.p4Slip1) {
+    const u = easeOut(inv(T.p4Slip1, T.p4Slip1 + 0.35, t));
+    drawPaperSlip(g, 380, lerp(280, 560, u), 330, 110, 'KORUPSI', 'Merajalela', '#E6B8AF', -0.06, 1 - u);
+  }
+  if (t >= T.p4Slip2) {
+    const u = easeOut(inv(T.p4Slip2, T.p4Slip2 + 0.35, t));
+    drawPaperSlip(g, 700, lerp(280, 600, u), 330, 110, 'BIAYA PERANG', 'Membengkak', '#E6B8AF', 0.05, 1 - u);
+  }
+
+  const tq = twos(t);
+  drawPuppet(g, 'voc', 760, 1255, {
+    head: 3, dir: -1, scale: 1.0,
+    lean: -0.05 + Math.sin(tq * 14) * 0.025,
+    armL: { sh: 0.35, el: -0.4 }, armR: { sh: -0.45, el: -0.4 },
+  }, tq);
+
+  yearTag(g, t, 82.8, 90, 160, 'ABAD 18', 'Korupsi & Utang', 'yKorupsi');
+}
+
+function scene1780(g, t, W, H) {
+  // DARK & SERIOUS PANEL (no comic jokes, desaturated cold sea)
+  drawNusantaraMap(g, W, H, { cx: 540, cy: 900, sc: 19, dark: true });
+
+  // Financial chart dropping in upper-right
+  drawChartDown(g, 720, 480, 420, 220, easeOut(inv(95.5, 105.0, t)));
+
+  // Naval fleets facing off
+  const clU = easeOut(inv(95.5, 102.0, t));
+  drawShip(g, lerp(120, 350, clU), 760 + Math.sin(t * 3) * 6, 1.0, C.uk, 1);
+  drawShip(g, lerp(80, 270, clU), 840 + Math.cos(t * 3) * 5, 0.78, C.uk, 1);
+  drawShip(g, lerp(960, 730, clU), 770 + Math.cos(t * 3) * 6, 1.0, C.voc, -1);
+  drawShip(g, lerp(990, 810, clU), 850 + Math.sin(t * 3) * 5, 0.78, C.voc, -1);
+
+  // Cannon fire dashed lines
+  if (clU > 0.5) {
+    g.save(); g.strokeStyle = '#E6B8AF'; g.lineWidth = 3; g.setLineDash([8, 10]);
+    g.beginPath(); g.moveTo(410, 760); g.lineTo(660, 770); g.stroke();
+    g.restore();
+  }
+
+  if (t >= T.p5Tear) {
+    drawPaperSlip(g, 540, 1010, 540, 130, 'UTANG MENUMPUK', 'Jalur Dagang Terputus', '#B8AEA0', -0.03, 0.15);
+  }
+
+  const tq = twos(t);
+  drawPuppet(g, 'uk', 230, 1255, { head: 2, dir: 1, scale: 0.96, armL: { sh: 0.15, el: -0.2 }, armR: { sh: -0.4, el: 0.2 } }, tq);
+  drawPuppet(g, 'voc', 850, 1255, { head: 3, dir: -1, scale: 0.96, lean: -0.06, armL: { sh: 0.25, el: -0.3 }, armR: { sh: -0.25, el: -0.25 } }, tq);
+
+  yearTag(g, t, 95.3, 90, 160, '1780–1784', 'Perang Inggris–Belanda', 'y1780');
+}
+
+function scene1799(g, t, W, H) {
+  drawNusantaraMap(g, W, H, { cx: 540, cy: 900, sc: 20 });
+
+  // Signature Shot: 2.5D tabletop tilt showing 4 stacked paper layers
+  const tiltU = easeInOut(inv(T.p6Tilt, T.p6Tilt + 2.0, t));
+  const sy = lerp(1.0, 0.48, tiltU);
+
+  const layers = [
+    { t0: 112.0, y: 1020, label: '1602 · PIAGAM VOC', col: C.land },
+    { t0: 123.5, y: 960, label: '1619 · BATAVIA', col: '#8AA7D1' },
+    { t0: 125.5, y: 900, label: '1780 · UTANG & PERANG', col: '#E0C2B8' },
+    { t0: 128.0, y: 840, label: '1799 · PEMERINTAH BELANDA', col: '#6D8DBB' },
+  ];
+
+  g.save();
+  g.translate(W/2, 900);
+  g.scale(1, sy);
+  g.translate(-W/2, -900);
+  for (let i = 0; i < layers.length; i++) {
+    const L = layers[i];
+    if (t >= L.t0) {
+      const k = popIn(t, L.t0, 0.35);
+      drawPaperSlip(g, W/2, L.y - i * 85 * tiltU, 660, 120, L.label, '', L.col, (i - 1.5) * 0.02, (1 - k) * 0.6);
+    }
+  }
+  g.restore();
+
+  if (t >= T.p6Stamp && t < T.p6Tilt + 1.0) {
+    drawStamp(g, W/2, 540, 'DIBUBARKAN · 1799', popIn(t, T.p6Stamp, 0.25), -0.08, C.red);
+  }
+  if (t >= T.p6Pin4) {
+    drawPin(g, W/2, 690, popIn(t, T.p6Pin4, 0.3), 'KOLONIAL');
+  }
+
+  // Puppet witnessing takeover at bottom corner
+  const tq = twos(t);
+  drawPuppet(g, 'voc', 830, 1270, {
+    head: 0, dir: -1, scale: 0.92,
+    armL: { sh: 0.15, el: -0.2 }, armR: { sh: -0.3, el: -0.2 },
+  }, tq);
+
+  yearTag(g, t, 111.9, 90, 160, '31 DES 1799', 'VOC Dibubarkan', 'y1799');
+}
+
+function sceneEnd(g, t, W, H) {
+  drawNusantaraMap(g, W, H, { cx: 540, cy: 880, sc: 22 });
+  mapLabel(g, 'SUMATRA', 260, 680, 24);
+  mapLabel(g, 'JAWA', 500, 960, 26);
+  mapLabel(g, 'KALIMANTAN', 590, 640, 22);
+  mapLabel(g, 'NUSANTARA', 540, 820, 32);
+
+  // Historical pins across archipelago
+  drawPin(g, 380, 910, 0.85, 'BANTEN 1596');
+  drawPin(g, 830, 830, 0.85, 'MALUKU');
+  if (t >= T.p7Pin) {
+    drawPin(g, 520, 930, popIn(t, T.p7Pin, 0.3), 'BATAVIA 1619');
+  }
+  if (t >= T.p7Title) {
+    const k = popIn(t, T.p7Title, 0.35);
+    drawPaperSlip(g, W/2, 520, 780, 230, 'ENIGMAPEDIA', 'Sejarah VOC di Nusantara (1602–1799)', C.caption, -0.02, (1 - k) * 0.5);
+  }
+  yearTag(g, t, 146.0, 90, 160, '1602–1799', 'Akhir dari VOC', 'yEnd');
+}
+
+// ================================================================ REGISTER ALL TIMED TEXTS & EVENTS
+function initMeta() {
+  regText('y1596', '1596 Tiba di Banten', 21.0, 35.4);
+  regText('rempah', 'REMPAH!', 29.6, 34.5);
+  regText('y1602', '1602 Kelahiran VOC', 36.5, 64.3);
+  regText('monopoli', 'MILIK KAMI!', 53.2, 58.0);
+  regText('y1619', '1619 Batavia Direbut', 65.2, 81.8);
+  regText('yKorupsi', 'ABAD 18 Korupsi & Utang', 82.8, 94.3);
+  regText('y1780', '1780-1784 Perang Inggris-Belanda', 95.3, 110.9);
+  regText('y1799', '31 DES 1799 VOC Dibubarkan', 111.9, 145.5);
+  regText('yEnd', '1602-1799 Akhir dari VOC', 146.0, 157.39);
+
+  E(0.5, 'pageout', { d: 1.5 });
+  E(T.hookStamp, 'stamp', { pan: 0 });
+  E(T.pushP1, 'slide', { d: 0.6 });
+  E(27.5, 'pop', { pan: 0.2 });
+  E(35.4, 'slide', { d: 0.7 });
+  E(T.p2Cut1, 'snip', { pan: -0.2 });
+  E(T.p2Cut2, 'snip', { pan: 0.2 });
+  E(T.p2Pin, 'pin', { pan: 0 });
+  E(T.p2Stamp1, 'stamp', { pan: -0.2 });
+  E(T.p2Stamp2, 'stamp', { pan: 0.2 });
+  E(64.3, 'whip', { d: 0.6 });
+  E(T.p3Cut, 'snip', { pan: 0 });
+  E(T.p3Slap, 'slap', { pan: 0 });
+  E(T.p3Flag, 'pin', { pan: 0 });
+  E(81.8, 'slide', { d: 0.6 });
+  E(T.p4Rip, 'rip', { d: 0.55 });
+  E(T.p4Slip1, 'slap', { pan: -0.2 });
+  E(T.p4Slip2, 'slap', { pan: 0.2 });
+  E(94.3, 'slide', { d: 0.6 });
+  E(T.p5Tear, 'thunk', { pan: 0 });
+  E(110.9, 'drop', { d: 0.7 });
+  E(T.p6Stamp, 'stamp', { pan: 0 });
+  E(T.p6Tilt, 'tilt', { d: 1.5 });
+  E(T.p6Pin1, 'pin', { pan: 0 });
+  E(T.p6Pin2, 'pin', { pan: 0 });
+  E(T.p6Pin3, 'pin', { pan: 0 });
+  E(T.p6Pin4, 'pin', { pan: 0 });
+  E(T.p7Pin, 'pin', { pan: 0 });
+  E(T.p7Pull, 'pageout', { d: 1.2 });
+  E(T.p7Title, 'titleslap', { pan: 0 });
+}
+
+// ================================================================ PAGE CAMERA
+function camAt(t) {
+  // Returns { x, y, zoom } in page coordinates
+  const kf = [
+    [0.0,   1150, 1850, 0.48],
+    [13.0,  1150, 1850, 0.50],
+    [15.5,  580,  1000, 1.00], // P1
+    [35.4,  580,  1000, 1.04],
+    [36.2,  1720, 1000, 1.00], // P2
+    [64.3,  1720, 1000, 1.05],
+    [65.0,  580,  2980, 1.00], // P3
+    [81.8,  580,  2980, 1.06],
+    [82.5,  1720, 2980, 1.00], // P4
+    [94.3,  1720, 2980, 1.04],
+    [95.0,  580,  4960, 1.00], // P5 (dark)
+    [110.9, 580,  4960, 1.06],
+    [111.7, 1720, 4960, 1.00], // P6
+    [145.5, 1720, 4960, 1.06],
+    [146.5, 1150, 6940, 1.00], // P7
+    [151.5, 1150, 6940, 1.00],
+    [154.0, 1150, 6500, 0.56], // Pull-back ending
+    [157.39,1150, 6500, 0.56],
+  ];
+  for (let i = 0; i < kf.length - 1; i++) {
+    const a = kf[i], b = kf[i + 1];
+    if (t >= a[0] && t <= b[0]) {
+      const u = easeInOut((t - a[0]) / (b[0] - a[0]));
+      return { x: lerp(a[1], b[1], u), y: lerp(a[2], b[2], u), zoom: lerp(a[3], b[3], u) };
+    }
+  }
+  const last = kf[kf.length - 1];
+  return { x: last[1], y: last[2], zoom: last[3] };
+}
+
+// ================================================================ SUBTITLE BOX (WORD-LEVEL SYNC)
+function drawSubtitles(g, t) {
+  if (!WORDS.length) return;
+  // Group words into chunks of 4 words
+  const chunkSize = 4;
+  let activeIdx = -1;
+  for (let i = 0; i < WORDS.length; i++) {
+    if (t >= WORDS[i].s && t <= WORDS[i].e + 0.35) { activeIdx = i; break; }
+  }
+  if (activeIdx < 0) {
+    // Keep last chunk briefly if within 0.6s
+    for (let i = WORDS.length - 1; i >= 0; i--) {
+      if (t >= WORDS[i].s && t <= WORDS[i].e + 0.8) { activeIdx = i; break; }
+    }
+  }
+  if (activeIdx < 0) return;
+  const cIdx = Math.floor(activeIdx / chunkSize);
+  const chunk = WORDS.slice(cIdx * chunkSize, (cIdx + 1) * chunkSize);
+
+  const boxW = 860, boxH = 128, bx = 540, by = 1620;
+  g.save();
+  // Drop shadow
+  g.fillStyle = 'rgba(43,34,25,0.28)';
+  g.fillRect(bx - boxW/2 + 6, by - boxH/2 + 6, boxW, boxH);
+  // Comic caption card
+  g.fillStyle = C.caption;
+  g.strokeStyle = C.ink; g.lineWidth = 4;
+  g.fillRect(bx - boxW/2, by - boxH/2, boxW, boxH);
+  g.strokeRect(bx - boxW/2, by - boxH/2, boxW, boxH);
+
+  // Measure words for centered row
+  g.font = 'bold 42px "Lilita One"';
+  const spaceW = 14;
+  const widths = chunk.map(w => g.measureText(w.w).width);
+  const totalW = widths.reduce((a, b) => a + b, 0) + spaceW * (chunk.length - 1);
+  let curX = bx - totalW / 2;
+
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let i = 0; i < chunk.length; i++) {
+    const w = chunk[i];
+    const isSpoken = t >= w.s && t <= w.e + 0.15;
+    if (isSpoken) {
+      g.fillStyle = '#FFE600';
+      g.fillRect(curX - 6, by - 26, widths[i] + 12, 52);
+      g.fillStyle = C.red;
+    } else {
+      g.fillStyle = C.ink;
+    }
+    g.fillText(w.w, curX, by + 2);
+    curX += widths[i] + spaceW;
+  }
+  g.restore();
+}
+
+// ================================================================ MAIN RENDER
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const panelCanvases = PANELS.map(p => {
+  const c = document.createElement('canvas');
+  c.width = p.w; c.height = p.h;
+  return c;
+});
+
+function renderAt(t) {
+  // 1. Wood desk background
+  ctx.fillStyle = C.table;
+  ctx.fillRect(0, 0, 1080, 1920);
+  // Subtle wood planks
+  ctx.fillStyle = 'rgba(43,34,25,0.08)';
+  for (let y = 0; y < 1920; y += 160) ctx.fillRect(0, y, 1080, 3);
+
+  const cam = camAt(t);
+  let sx = 0, sy = 0;
+  // Global shake on major impacts
+  for (const st of [T.hookStamp, T.p2Stamp1, T.p2Stamp2, T.p3Slap, T.p4Slip1, T.p4Slip2, T.p5Tear, T.p6Stamp, T.p7Title]) {
+    const [ox, oy] = shake(t, st, 10, 0.3);
+    sx += ox; sy += oy;
+  }
+
+  ctx.save();
+  ctx.translate(540 + sx, 960 + sy);
+  ctx.scale(cam.zoom, cam.zoom);
+  ctx.translate(-cam.x, -cam.y);
+
+  // Cream comic page sheet on table
+  ctx.fillStyle = 'rgba(43,34,25,0.35)';
+  ctx.fillRect(18, 18, PAGE_W, PAGE_H);
+  ctx.fillStyle = C.paper;
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 6;
+  ctx.fillRect(0, 0, PAGE_W, PAGE_H);
+  ctx.strokeRect(0, 0, PAGE_W, PAGE_H);
+
+  // Render visible panels
+  for (let i = 0; i < PANELS.length; i++) {
+    const p = PANELS[i];
+    // Frustum cull
+    const halfW = 540 / cam.zoom + 100, halfH = 960 / cam.zoom + 100;
+    if (p.x + p.w < cam.x - halfW || p.x > cam.x + halfW || p.y + p.h < cam.y - halfH || p.y > cam.y + halfH) {
+      continue;
+    }
+    const pc = panelCanvases[i];
+    const pg = pc.getContext('2d');
+    pg.clearRect(0, 0, p.w, p.h);
+    p.scene(pg, p.tc(t), p.w, p.h);
+
+    ctx.drawImage(pc, p.x, p.y);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 8;
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+  }
+
+  ctx.restore();
+
+  // Speed lines on whip transition P2->P3
+  if (t >= 64.3 && t <= 65.0) {
+    speedLines(ctx, 1080, 1920, Math.sin(inv(64.3, 65.0, t) * Math.PI));
+  }
+
+  // Word-level comic caption box
+  drawSubtitles(ctx, t);
+}
+
+// ================================================================ INIT & RENDER LOOP
+async function boot() {
+  initMeta();
+  const [wordsRes, idxRes, mapRes] = await Promise.all([
+    fetch('input/words.json').then(r => r.json()),
+    fetch('parts/index.json').then(r => r.json()),
+    fetch('nusantara.json').then(r => r.json()),
+  ]);
+  WORDS = wordsRes;
+  PARTS_INDEX = idxRes;
+  MAP_GEO = decodeTopo(mapRes);
+
+  // Load puppet images
+  const loads = [];
+  for (const sh of ['voc', 'nus', 'uk']) {
+    for (let i = 0; i < 12; i++) {
+      loads.push(new Promise(res => {
+        const img = new Image();
+        img.onload = () => { PARTS_IMG[`${sh}_${i}`] = img; res(); };
+        img.onerror = () => res();
+        img.src = `parts/${sh}_${i}.png`;
+      }));
+    }
+  }
+  await Promise.all(loads);
+  await document.fonts.ready;
+
+  window.render = renderAt;
+  window.renderAt = renderAt;
+  window.DUR = DUR;
+  window.EV = EV;
+  window.TEXTS = t => TEXT_ITEMS.filter(x => t >= x.t0 && t <= x.t1).map(x => ({
+    id: x.id, text: x.text, x0: 90, y0: 160, x1: 600, y1: 250
+  }));
+  window.READY = true;
+  renderAt(0);
+}
+
+boot();
+</script>
+</body>
+</html>

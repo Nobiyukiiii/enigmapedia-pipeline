@@ -1,0 +1,77 @@
+{
+ "durasi": 102.7775,
+ "fps": 30,
+ "ukuran": [
+  1080,
+  1920
+ ],
+ "vo": "d:\\Video\\proyek_doorway_effect\\input\\vo.mp3",
+ "adegan": [
+  {
+   "mulai": 0.0,
+   "selesai": 8.139,
+   "latar": "meja_makan",
+   "musik": "ceria"
+  },
+  {
+   "mulai": 8.139,
+   "selesai": 19.085,
+   "latar": "kamar",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 19.085,
+   "selesai": 26.235,
+   "latar": "ruang_belajar",
+   "musik": "santai"
+  },
+  {
+   "mulai": 26.235,
+   "selesai": 32.195,
+   "latar": "ruang_belajar",
+   "musik": "santai"
+  },
+  {
+   "mulai": 32.195,
+   "selesai": 39.876,
+   "latar": "ruang_tamu",
+   "musik": "santai"
+  },
+  {
+   "mulai": 39.876,
+   "selesai": 51.743,
+   "latar": "kamar",
+   "musik": "ceria"
+  },
+  {
+   "mulai": 51.743,
+   "selesai": 65.44,
+   "latar": "rumah_depan",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 65.44,
+   "selesai": 78.268,
+   "latar": "sekolah_luar",
+   "musik": "semangat"
+  },
+  {
+   "mulai": 78.268,
+   "selesai": 87.4,
+   "latar": "ruang_belajar",
+   "musik": "santai"
+  },
+  {
+   "mulai": 87.4,
+   "selesai": 94.155,
+   "latar": "kamar",
+   "musik": "hangat"
+  },
+  {
+   "mulai": 94.155,
+   "selesai": 102.778,
+   "latar": "kamar",
+   "musik": "hangat"
+  }
+ ]
+}

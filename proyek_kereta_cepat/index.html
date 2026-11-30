@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Enigmapedia - Kereta Cepat Ngerem</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #08090e;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100vw;
+    height: 100vh;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  }
+  canvas {
+    width: 1080px;
+    height: 1920px;
+    background: #000;
+    box-shadow: 0 0 60px rgba(0,0,0,0.9);
+  }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+
+<script>
+window.DUR = 63.24;
+window.READY = false;
+
+let WORDS = [];
+fetch('input/words.json').then(r => r.json()).then(data => {
+  WORDS = data;
+  window.READY = true;
+}).catch(err => {
+  console.warn("Could not load words.json, fallback running", err);
+  window.READY = true;
+});
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 1080, H = 1920;
+
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; }
+function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+// Seeded pseudo-random for stable render frames
+function pseudoRandom(seed) {
+  let x = Math.sin(seed++) * 10000;
+  return x - Math.floor(x);
+}
+
+// Draw Top Header & Badges (Consistent with reference style)
+function drawUIHeaders(ctx, t, titleText = "Kereta cepat nggak bisa ngerem mendadak") {
+  ctx.save();
+  // Top Title Banner (Max width 680px so it never overlaps right badges)
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(titleText, 86, 172, 680);
+
+  // Yellow Badge: [ILUSTRASI]
+  let badgeW = 180, badgeH = 50;
+  let badgeX = W - 86 - badgeW, badgeY = 135;
+  ctx.fillStyle = '#FFE600';
+  ctx.beginPath();
+  ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 25);
+  ctx.fill();
+
+  ctx.fillStyle = '#111111';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText("ILUSTRASI", badgeX + badgeW/2, badgeY + badgeH/2);
+
+  // Black Badge: [ENIGMAPEDIA]
+  let brandW = 210, brandH = 46;
+  let brandX = W - 86 - brandW, brandY = badgeY + badgeH + 12;
+  ctx.fillStyle = 'rgba(15, 17, 24, 0.88)';
+  ctx.beginPath();
+  ctx.roundRect(brandX, brandY, brandW, brandH, 23);
+  ctx.fill();
+  ctx.strokeStyle = '#FFE600';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Hexagon logo
+  ctx.fillStyle = '#FFE600';
+  ctx.beginPath();
+  let hx = brandX + 28, hy = brandY + brandH/2;
+  for(let i=0; i<6; i++){
+    let ang = i * Math.PI / 3;
+    let px = hx + Math.cos(ang)*11;
+    let py = hy + Math.sin(ang)*11;
+    if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText("enigmapedia", brandX + 48, brandY + brandH/2 + 1);
+
+  ctx.restore();
+}
+
+// Callout pointer badge with connecting dot
+function drawCallout(ctx, text, targetX, targetY, calloutX, calloutY, color = '#FFE600', textColor = '#000000') {
+  ctx.save();
+  // Connecting line
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(targetX, targetY);
+  ctx.lineTo(calloutX, calloutY);
+  ctx.stroke();
+
+  // Target dot
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(targetX, targetY, 7, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(targetX, targetY, 3, 0, Math.PI*2);
+  ctx.fill();
+
+  // Badge box
+  ctx.font = 'bold 28px sans-serif';
+  let tw = ctx.measureText(text).width;
+  let bw = tw + 40, bh = 54;
+  let bx = calloutX - bw/2, by = calloutY - bh/2;
+
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 27);
+  ctx.fill();
+  ctx.shadowColor = 'rgba(0,0,0,0.3)';
+  ctx.shadowBlur = 10;
+
+  ctx.fillStyle = textColor;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, calloutX, calloutY);
+
+  ctx.restore();
+}
+
+// Draw dynamic Subtitles (TikTok safe area, active word highlighted in #FFE600)
+function drawSubtitles(ctx, t) {
+  if (!WORDS || WORDS.length === 0) return;
+
+  let activeIndex = -1;
+  for (let i = 0; i < WORDS.length; i++) {
+    if (t >= WORDS[i].s && t <= WORDS[i].e) {
+      activeIndex = i;
+      break;
+    }
+  }
+
+  if (activeIndex === -1) {
+    for (let i = 0; i < WORDS.length; i++) {
+      if (t >= WORDS[i].s - 0.15 && t <= WORDS[i].e + 0.35) {
+        activeIndex = i;
+        break;
+      }
+    }
+  }
+
+  if (activeIndex === -1) return;
+
+  // Window of words around active (4 words per chunk)
+  let windowSize = 4;
+  let startIdx = Math.max(0, activeIndex - 1);
+  let endIdx = Math.min(WORDS.length, startIdx + windowSize);
+  let slice = WORDS.slice(startIdx, endIdx);
+
+  ctx.save();
+  ctx.font = 'bold 44px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  let subY = 1640; // Safe area bottom
+
+  let totalW = 0;
+  let wordWidths = slice.map(w => {
+    let mw = ctx.measureText(w.w).width + 24;
+    totalW += mw;
+    return mw;
+  });
+
+  // Background dark pill
+  let pillH = 92;
+  let pillW = totalW + 50;
+  let pillX = (W - pillW) / 2;
+  let pillY = subY - pillH / 2;
+
+  ctx.fillStyle = 'rgba(12, 14, 20, 0.88)';
+  ctx.beginPath();
+  ctx.roundRect(pillX, pillY, pillW, pillH, 46);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Words render
+  let curX = pillX + 25;
+  slice.forEach((item, idx) => {
+    let globalIdx = startIdx + idx;
+    let isActive = (globalIdx === activeIndex);
+    let ww = wordWidths[idx];
+    let centerX = curX + ww / 2;
+
+    if (isActive) {
+      // Highlighted word badge
+      let activePillW = ww - 6;
+      let activePillH = 68;
+      ctx.fillStyle = '#FFE600';
+      ctx.beginPath();
+      ctx.roundRect(centerX - activePillW/2, subY - activePillH/2, activePillW, activePillH, 18);
+      ctx.fill();
+
+      ctx.fillStyle = '#111111';
+      ctx.font = 'bold 44px sans-serif';
+      ctx.fillText(item.w, centerX, subY + 2);
+    } else {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.font = 'bold 44px sans-serif';
+      ctx.fillText(item.w, centerX, subY + 2);
+    }
+    curX += ww;
+  });
+
+  ctx.restore();
+}
+
+// Main Frame Rendering Function
+window.renderFrame = function(t) {
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = '#141824';
+  ctx.fillRect(0, 0, W, H);
+
+  // ===========================================================
+  // SCENE 1: 0.0s - 7.18s
+  // "Kereta seberat 450 ton yang melesat 350 km per jam ini ternyata nggak bisa ngerem mendadak."
+  // 3D Isometric View: Bullet Train on Viaduct Bridge at full speed
+  // ===========================================================
+  if (t < 7.18) {
+    let st = t;
+    let prog = st / 7.18;
+
+    // Sky & Mountain background
+    let skyGrad = ctx.createLinearGradient(0, 0, 0, 1100);
+    skyGrad.addColorStop(0, '#5382b6');
+    skyGrad.addColorStop(0.6, '#a8c7e8');
+    skyGrad.addColorStop(1, '#dce8f5');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, 1100);
+
+    // Distant mountain layers
+    ctx.fillStyle = '#839cb8';
+    ctx.beginPath();
+    ctx.moveTo(0, 750);
+    ctx.lineTo(250, 520);
+    ctx.lineTo(600, 680);
+    ctx.lineTo(950, 480);
+    ctx.lineTo(1080, 590);
+    ctx.lineTo(1080, 1100);
+    ctx.lineTo(0, 1100);
+    ctx.fill();
+
+    // Ground terrain
+    let groundGrad = ctx.createLinearGradient(0, 1100, 0, H);
+    groundGrad.addColorStop(0, '#3a5038');
+    groundGrad.addColorStop(1, '#202f1f');
+    ctx.fillStyle = groundGrad;
+    ctx.fillRect(0, 1100, W, H - 1100);
+
+    // Concrete Viaduct Bridge (Perspective Isometric)
+    let bridgeY = 960;
+    ctx.fillStyle = '#c5cdd6';
+    ctx.beginPath();
+    ctx.moveTo(-100, bridgeY - 60);
+    ctx.lineTo(1180, bridgeY + 80);
+    ctx.lineTo(1180, bridgeY + 160);
+    ctx.lineTo(-100, bridgeY + 20);
+    ctx.fill();
+
+    // Concrete pillars scrolling smoothly left
+    ctx.fillStyle = '#9aa5b1';
+    let pOffset = (st * 450) % 320;
+    for (let px = -100 - pOffset; px < 1200; px += 320) {
+      ctx.fillRect(px, bridgeY + 100, 80, 600);
+    }
+
+    // Steel Rails & Overhead electric wire
+    ctx.strokeStyle = '#4a5568';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(-100, bridgeY - 40);
+    ctx.lineTo(1180, bridgeY + 100);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#718096';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-100, bridgeY - 320);
+    ctx.lineTo(1180, bridgeY - 180);
+    ctx.stroke();
+
+    // High Speed Train Moving Fast (Majestic Tracking Cam)
+    let tx = 480 + Math.sin(st * 1.8) * 35;
+    let ty = bridgeY - 140;
+
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(0.12);
+
+    // Speed lines behind train
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.lineWidth = 5;
+    for (let sl = 0; sl < 6; sl++) {
+      let sy = -90 + sl * 35;
+      let sLen = 300 + pseudoRandom(sl + st * 10) * 200;
+      ctx.beginPath();
+      ctx.moveTo(-350, sy);
+      ctx.lineTo(-350 - sLen, sy);
+      ctx.stroke();
+    }
+
+    // Train Body (Aerodynamic Nose)
+    let trainLen = 780;
+    let tGrad = ctx.createLinearGradient(0, -120, 0, 40);
+    tGrad.addColorStop(0, '#ffffff');
+    tGrad.addColorStop(0.7, '#e6eaf0');
+    tGrad.addColorStop(1, '#b0b8c2');
+    ctx.fillStyle = tGrad;
+
+    ctx.beginPath();
+    ctx.moveTo(-trainLen, -80);
+    ctx.lineTo(100, -80);
+    // Nose curve
+    ctx.bezierCurveTo(250, -80, 340, -20, 360, 20);
+    ctx.lineTo(-trainLen, 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Red Racing Stripe
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(-trainLen, -30);
+    ctx.lineTo(120, -30);
+    ctx.bezierCurveTo(240, -30, 320, 0, 350, 15);
+    ctx.lineTo(340, 23);
+    ctx.bezierCurveTo(290, 8, 220, -15, 110, -15);
+    ctx.lineTo(-trainLen, -15);
+    ctx.fill();
+
+    // Windows
+    ctx.fillStyle = '#1e293b';
+    for (let wx = -720; wx < 140; wx += 95) {
+      ctx.beginPath();
+      ctx.roundRect(wx, -65, 65, 25, 4);
+      ctx.fill();
+    }
+    // Windshield cockpit
+    ctx.beginPath();
+    ctx.moveTo(170, -65);
+    ctx.lineTo(260, -45);
+    ctx.lineTo(250, -25);
+    ctx.lineTo(165, -35);
+    ctx.closePath();
+    ctx.fill();
+
+    // Under-bogie shadow
+    ctx.fillStyle = '#1a202c';
+    ctx.fillRect(-trainLen, 20, trainLen + 320, 18);
+
+    ctx.restore();
+
+    // Dynamic Callout Badges (Uncrossed, crisp anchoring)
+    drawUIHeaders(ctx, t, "Kereta cepat nggak bisa ngerem mendadak");
+    drawCallout(ctx, "350 KM / JAM", tx + 240, ty - 10, tx + 280, 520, '#FFE600', '#111');
+    drawCallout(ctx, "BERAT: 450 TON", tx - 160, ty - 90, 240, 520, '#FFE600', '#111');
+  }
+
+  // ===========================================================
+  // SCENE 2: 7.18s - 8.44s
+  // "Berhentinya gimana?"
+  // Big Punch Zoom & Curiosity Gap
+  // ===========================================================
+  else if (t < 8.44) {
+    let st = t - 7.18;
+    let punch = 1 + easeOut(Math.min(1, st * 3.5)) * 0.15;
+
+    // Dark high-contrast vignette background
+    let bg = ctx.createRadialGradient(W/2, H/2, 100, W/2, H/2, 900);
+    bg.addColorStop(0, '#1e293b');
+    bg.addColorStop(1, '#090d16');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W/2, H/2 - 80);
+    ctx.scale(punch, punch);
+
+    // Mechanical question mark hexagon badge
+    ctx.fillStyle = '#FFE600';
+    ctx.beginPath();
+    ctx.arc(0, -180, 110, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = '#111111';
+    ctx.font = 'bold 130px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText("?", 0, -170);
+
+    // Punch headline text
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 78px sans-serif';
+    ctx.fillText("BERHENTINYA", 0, 40);
+    ctx.fillStyle = '#FFE600';
+    ctx.fillText("GIMANA?", 0, 135);
+
+    ctx.restore();
+    drawUIHeaders(ctx, t, "Bagaimana cara mengeremnya?");
+  }
+
+  // ===========================================================
+  // SCENE 3: 8.44s - 15.74s
+  // "Di mobil, rem menjepit ban karet sampai berhenti. Tapi di kereta cepat, roda besi ketemu rel besi itu luar biasa licin."
+  // Split Comparison: Car Rubber Wheel vs Train Steel-on-Steel Contact
+  // ===========================================================
+  else if (t < 15.74) {
+    let st = t - 8.44;
+
+    // Split background
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, W, 920); // Top: Car
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 920, W, H - 920); // Bottom: Train
+
+    // Divider line
+    ctx.strokeStyle = '#FFE600';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(86, 920); ctx.lineTo(W - 86, 920);
+    ctx.stroke();
+
+    // ----------------- TOP: CAR BRAKE -----------------
+    ctx.save();
+    ctx.translate(W/2, 540);
+
+    // Header label
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("MOBIL: BAN KARET & JALAN ASPAL", 0, -210);
+
+    // Car Tire (Thick Black Rubber)
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath();
+    ctx.arc(0, 0, 160, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.arc(0, 0, 120, 0, Math.PI*2);
+    ctx.fill();
+
+    // Disc Brake Rotor (Steel with holes)
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.arc(0, 0, 95, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.arc(0, 0, 35, 0, Math.PI*2);
+    ctx.fill();
+
+    // Red Caliper clamping the disc
+    let clampOffset = Math.sin(st * 4) * 2;
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.roundRect(45 - clampOffset, -75, 75, 150, 16);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("BRAKE", 82, 8);
+
+    ctx.restore();
+    // Grip Callout positioned cleanly on top right
+    drawCallout(ctx, "KARET: GESEKAN TINGGI (µ ≈ 0.8)", W/2 + 82, 548, W/2 + 250, 360, '#22c55e', '#ffffff');
+
+    // ----------------- BOTTOM: TRAIN STEEL ON STEEL -----------------
+    ctx.save();
+    ctx.translate(W/2, 1260);
+
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("KERETA CEPAT: BAJA KETEMU BAJA", 0, -220);
+
+    // Steel Rail Cross Section
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    // Rail head
+    ctx.roundRect(-70, 130, 140, 50, 12);
+    ctx.fill();
+    // Rail web
+    ctx.fillRect(-22, 180, 44, 90);
+    // Rail foot
+    ctx.roundRect(-120, 270, 240, 45, 6);
+    ctx.fill();
+
+    // Large Steel Train Wheel (Conical tread & flange)
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.arc(0, -60, 190, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.arc(0, -60, 130, 0, Math.PI*2);
+    ctx.fill();
+
+    // Micro Contact Patch Highlight (Tiny oval where wheel touches rail)
+    let pulsePatch = 1 + Math.sin(st * 8) * 0.25;
+    ctx.fillStyle = '#FFE600';
+    ctx.beginPath();
+    ctx.ellipse(0, 130, 28 * pulsePatch, 10 * pulsePatch, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.restore();
+    drawCallout(ctx, "KONTAK KECIL & LICIN (µ ≈ 0.1)", W/2, 1410, W/2 + 20, 1530, '#ef4444', '#ffffff');
+
+    drawUIHeaders(ctx, t, "Roda besi ketemu rel besi = Sangat Licin!");
+  }
+
+  // ===========================================================
+  // SCENE 4: 15.74s - 20.18s
+  // "Kalau bannya dijepit langsung, rodanya bisa terkikis hangus atau keretanya anjlok."
+  // Dangerous Wheel Lock, Friction Sparks & Flat Spot Warning
+  // ===========================================================
+  else if (t < 20.18) {
+    let st = t - 15.74;
+
+    // Dark red alarm ambient
+    let alarmGrad = ctx.createRadialGradient(W/2, 850, 80, W/2, 850, 900);
+    alarmGrad.addColorStop(0, 'rgba(185, 28, 28, 0.45)');
+    alarmGrad.addColorStop(1, '#090d16');
+    ctx.fillStyle = alarmGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W/2, 900);
+
+    // Rail Track
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-450, 200, 900, 70);
+
+    // Glowing Overheated Steel Wheel
+    let heatGrad = ctx.createRadialGradient(0, 0, 30, 0, 0, 210);
+    heatGrad.addColorStop(0, '#f97316'); // Orange heat
+    heatGrad.addColorStop(0.5, '#ef4444'); // Red hot
+    heatGrad.addColorStop(1, '#7f1d1d');
+    ctx.fillStyle = heatGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 200, 0, Math.PI*2);
+    ctx.fill();
+
+    // Wheel locked & grinding against rail
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(0, 200, 45, 16, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // 60+ Dynamic Sparks Showering Backward
+    for (let i = 0; i < 70; i++) {
+      let spSeed = (st * 120 + i) * 1.618;
+      let spX = -20 - pseudoRandom(spSeed) * 450;
+      let spY = 195 - pseudoRandom(spSeed + 1) * 180 + Math.pow(pseudoRandom(spSeed), 2) * 120;
+      let spR = 2 + pseudoRandom(spSeed + 2) * 6;
+
+      ctx.fillStyle = (i % 2 === 0) ? '#ffea00' : '#ff4500';
+      ctx.beginPath();
+      ctx.arc(spX, spY, spR, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    // Danger Banner
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.roundRect(-280, -320, 560, 80, 20);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("PERINGATAN: FLAT SPOT & ANJLOK", 0, -268);
+
+    ctx.restore();
+    drawCallout(ctx, "RODA TERKIKIS & MEMBARA 800°C", W/2, 1090, W/2 + 180, 1260, '#FFE600', '#111');
+    drawUIHeaders(ctx, t, "Bahaya jika direm mendadak!");
+  }
+
+  // ===========================================================
+  // SCENE 5: 20.18s - 23.28s
+  // "Makanya ada 3 lapis trik rahasia."
+  // 3-Tier Layered Diagram Announcement
+  // ===========================================================
+  else if (t < 23.28) {
+    let st = t - 20.18;
+
+    ctx.fillStyle = '#0d131f';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W/2, 450);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 60px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("3 LAPIS TRIK RAHASIA", 0, 0);
+    ctx.fillStyle = '#FFE600';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText("SISTEM PENGEREMAN MULTI-LAYER", 0, 60);
+    ctx.restore();
+
+    // 3 Cards Stacking In
+    let cards = [
+      { num: "01", title: "MOTOR REGENERATIF", desc: "Motor diubah jadi generator penyerap daya", color: "#38bdf8" },
+      { num: "02", title: "REM MAGNETIK REL", desc: "Eddy Current melayang 7 mm tanpa sentuh", color: "#facc15" },
+      { num: "03", title: "NOZEL PASIR PNEUMATIK", desc: "Semburan pasir halus pencegah selip roda", color: "#f97316" }
+    ];
+
+    cards.forEach((c, idx) => {
+      let cardY = 650 + idx * 240;
+      let cardDelay = idx * 0.25;
+      let cardProg = clamp((st - cardDelay) * 3, 0, 1);
+      let cardAlpha = cardProg;
+      let cardOffset = (1 - easeOut(cardProg)) * 60;
+
+      ctx.save();
+      ctx.translate(W/2, cardY + cardOffset);
+      ctx.globalAlpha = cardAlpha;
+
+      // Card BG
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(-420, -90, 840, 180, 24);
+      ctx.fill();
+      ctx.strokeStyle = c.color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Number badge
+      ctx.fillStyle = c.color;
+      ctx.beginPath();
+      ctx.roundRect(-390, -60, 110, 120, 16);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 48px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(c.num, -335, 15);
+
+      // Title & Desc
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 38px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(c.title, -250, -15);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '28px sans-serif';
+      ctx.fillText(c.desc, -250, 35);
+
+      ctx.restore();
+    });
+
+    drawUIHeaders(ctx, t, "3 Lapis Trik Rahasia Kereta Cepat");
+  }
+
+  // ===========================================================
+  // SCENE 6: 23.28s - 29.44s
+  // "Pertama, motor listriknya langsung dibalik fungsinya jadi generator penahan laju, sambil menyedot energinya kembali."
+  // Technical Cutaway: Traction Motor Reverse -> Regenerative Braking
+  // ===========================================================
+  else if (t < 29.44) {
+    let st = t - 23.28;
+
+    ctx.fillStyle = '#0b0f19';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W/2, 850);
+
+    // Motor Stator Housing (Heavy Machinery Cutaway)
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(-280, -220, 560, 440, 30);
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Motor Rotor (Axle Rotating)
+    let rotSpeed = st * 15;
+    ctx.save();
+    ctx.rotate(rotSpeed);
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.arc(0, 0, 140, 0, Math.PI*2);
+    ctx.fill();
+
+    // Rotor slots
+    ctx.fillStyle = '#0284c7';
+    for (let r = 0; r < 8; r++) {
+      let ang = r * Math.PI / 4;
+      ctx.fillRect(Math.cos(ang) * 60 - 15, Math.sin(ang) * 60 - 15, 30, 30);
+    }
+    ctx.restore();
+
+    // Stator Coils with Glowing Counter-Current
+    let coilPulse = (Math.sin(st * 10) + 1) / 2;
+    ctx.strokeStyle = `rgba(56, 189, 248, ${0.4 + coilPulse * 0.6})`;
+    ctx.lineWidth = 8;
+    for (let c = 0; c < 12; c++) {
+      let ca = c * Math.PI / 6;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ca) * 175, Math.sin(ca) * 175, 25, 0, Math.PI*2);
+      ctx.stroke();
+    }
+
+    // Energy Feedback Arrows (Upward toward Pantograph)
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 6;
+    for (let a = 0; a < 3; a++) {
+      let arrY = -260 - (st * 120 + a * 80) % 240;
+      ctx.beginPath();
+      ctx.moveTo(0, arrY);
+      ctx.lineTo(0, arrY - 40);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-15, arrY - 25);
+      ctx.lineTo(0, arrY - 45);
+      ctx.lineTo(15, arrY - 25);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    drawCallout(ctx, "MOTOR → GENERATOR LISTRIK", W/2 + 10, 720, W/2 + 20, 540, '#38bdf8', '#0f172a');
+    drawCallout(ctx, "MENYEDOT ENERGI KINETIK", W/2, 1070, W/2, 1200, '#38bdf8', '#0f172a');
+
+    drawUIHeaders(ctx, t, "Trik 1: Pengereman Regeneratif");
+  }
+
+  // ===========================================================
+  // SCENE 7: 29.44s - 37.08s
+  // "Kedua, lempengan magnet raksasa turun di atas rel. Menahan kereta tanpa menyentuh rel sama sekali lewat medan magnet penolak."
+  // Eddy Current Brake Beam (Hovering 7 mm over rail)
+  // ===========================================================
+  else if (t < 37.08) {
+    let st = t - 29.44;
+
+    ctx.fillStyle = '#0f1422';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W/2, 920);
+
+    // Rail Track (Bottom)
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(-450, 180, 900, 80);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-450, 180, 900, 20); // Top polished surface
+
+    // Magnet Beam Lowering from Bogie (Hovering at 7 mm gap)
+    let dropProg = clamp(st * 1.5, 0, 1);
+    let beamY = lerp(0, 95, easeOut(dropProg));
+
+    // Hydraulic Suspension Rods
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-240, -120, 36, beamY + 120);
+    ctx.fillRect(204, -120, 36, beamY + 120);
+
+    // Electromagnet Beam (Heavy Steel Slab with Copper Coils)
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath();
+    ctx.roundRect(-360, beamY, 720, 75, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 6 Electromagnetic Poles (Alternating N and S)
+    for (let p = -300; p <= 300; p += 120) {
+      let isN = Math.round((p + 300) / 120) % 2 === 0;
+      ctx.fillStyle = isN ? '#1e293b' : '#334155';
+      ctx.fillRect(p - 35, beamY + 10, 70, 55);
+      ctx.fillStyle = isN ? '#38bdf8' : '#fde047';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isN ? "N" : "S", p, beamY + 47);
+    }
+
+    // Swirling Eddy Current Magnetic Flux Lines in the 7mm Gap
+    let gapY = beamY + 75;
+    let fluxAlpha = (Math.sin(st * 12) + 1) / 2 * 0.7 + 0.3;
+    ctx.strokeStyle = `rgba(250, 204, 21, ${fluxAlpha})`;
+    ctx.lineWidth = 3;
+
+    for (let f = -380; f <= 380; f += 40) {
+      let wave = Math.sin(st * 14 + f * 0.05) * 8;
+      ctx.beginPath();
+      ctx.moveTo(f, gapY);
+      ctx.bezierCurveTo(f + 15, gapY + 10 + wave, f - 15, 180 - wave, f, 180);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    drawCallout(ctx, "LEMPENG MAGNET TURUN", W/2, 950, W/2 + 20, 780, '#facc15', '#111');
+    drawCallout(ctx, "JARAK 7 MM (TANPA GESEKAN!)", W/2 - 120, 1080, W/2, 1240, '#facc15', '#111');
+
+    drawUIHeaders(ctx, t, "Trik 2: Rem Magnetik Rel (Eddy Current)");
+  }
+
+  // ===========================================================
+  // SCENE 8: 37.08s - 42.34s
+  // "Bahkan ada nozel khusus yang menyemprotkan pasir halus di depan roda agar tidak selip."
+  // Pneumatic Sand Blaster Nozzle in front of steel wheel
+  // ===========================================================
+  else if (t < 42.34) {
+    let st = t - 37.08;
+
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W/2 - 50, 920);
+
+    // Rail
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(-350, 180, 800, 70);
+
+    // Train Wheel
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.arc(140, 20, 190, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.arc(140, 20, 120, 0, Math.PI*2);
+    ctx.fill();
+
+    // Sand Nozzle Pipe
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.moveTo(-160, -80);
+    ctx.lineTo(-120, -80);
+    ctx.lineTo(-40, 140);
+    ctx.lineTo(-65, 145);
+    ctx.closePath();
+    ctx.fill();
+
+    // High Pressure Sand Spray Cone
+    let sandGrad = ctx.createRadialGradient(-50, 145, 10, -10, 180, 70);
+    sandGrad.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+    sandGrad.addColorStop(1, 'rgba(217, 119, 6, 0.1)');
+    ctx.fillStyle = sandGrad;
+    ctx.beginPath();
+    ctx.moveTo(-55, 145);
+    ctx.lineTo(20, 185);
+    ctx.lineTo(-40, 190);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sand particles
+    for (let p = 0; p < 45; p++) {
+      let seed = (st * 100 + p);
+      let px = -50 + pseudoRandom(seed) * 70;
+      let py = 145 + pseudoRandom(seed + 1) * 45;
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(px, py, 3, 3);
+    }
+
+    ctx.restore();
+
+    drawCallout(ctx, "NOZEL PASIR PNEUMATIK", W/2 - 140, 900, W/2 - 200, 740, '#f59e0b', '#111');
+    drawCallout(ctx, "CEGAH RODA SELIP DI REL", W/2, 1090, W/2 + 80, 1260, '#f59e0b', '#111');
+
+    drawUIHeaders(ctx, t, "Trik 3: Semprotan Pasir Pneumatik");
+  }
+
+  // ===========================================================
+  // SCENE 9: 42.34s - 50.68s
+  // "Hah, tapi karena momentumnya luar biasa dahsyat, dari kecepatan penuh sampai diam total, kereta butuh jarak 3,5 kilometer."
+  // Aerial Drone Scale View: 3.5 Kilometers Braking Distance
+  // ===========================================================
+  else if (t < 50.68) {
+    let st = t - 42.34;
+
+    // Aerial landscape view
+    let mapGrad = ctx.createLinearGradient(0, 0, 0, H);
+    mapGrad.addColorStop(0, '#1e293b');
+    mapGrad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = mapGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W/2, 750);
+
+    // Track Line across the screen
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(-450, 0); ctx.lineTo(450, 0);
+    ctx.stroke();
+
+    // Braking Distance Bar (Yellow progress filling up)
+    let barProg = clamp(st / 5.0, 0, 1);
+    ctx.strokeStyle = '#FFE600';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(-400, 0); ctx.lineTo(-400 + barProg * 800, 0);
+    ctx.stroke();
+
+    // Measurement ticks
+    let markers = [
+      { km: "0 KM", x: -400 },
+      { km: "1 KM", x: -170 },
+      { km: "2 KM", x: 60 },
+      { km: "3,5 KM", x: 400 }
+    ];
+
+    markers.forEach(m => {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(m.x, 0, 10, 0, Math.PI*2);
+      ctx.fill();
+      ctx.font = 'bold 26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(m.km, m.x, -35);
+    });
+
+    // Distance Callout Badge
+    ctx.fillStyle = '#FFE600';
+    ctx.beginPath();
+    ctx.roundRect(-240, 70, 480, 85, 42);
+    ctx.fill();
+    ctx.fillStyle = '#111111';
+    ctx.font = '900 40px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("JARAK: 3,5 KILOMETER", 0, 126);
+
+    // Scale Comparison: Football Fields (35 Lapangan Bola!)
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillText("≈ SETARA 35 LAPANGAN BOLA SEJAJAR!", 0, 205);
+
+    // 3 Miniature football fields side-by-side
+    for (let f = -1; f <= 1; f++) {
+      let fx = f * 260;
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.roundRect(fx - 110, 240, 220, 110, 10);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(fx - 100, 250, 200, 90);
+      ctx.beginPath();
+      ctx.arc(fx, 295, 20, 0, Math.PI*2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    drawUIHeaders(ctx, t, "Momentum Dahsyat: Jarak Rem 3,5 KM");
+  }
+
+  // ===========================================================
+  // SCENE 10: 50.68s - 55.9s
+  // "Jadi kalau kamu lihat stasiun di depan mata, masinisnya udah mulai ngerem sejak 2 menit yang lalu."
+  // Inset Cockpit Masinis & Train arriving at Station
+  // ===========================================================
+  else if (t < 55.9) {
+    let st = t - 50.68;
+
+    // Station Canopy Background (Steel Architecture)
+    let stnGrad = ctx.createLinearGradient(0, 0, 0, H);
+    stnGrad.addColorStop(0, '#1e293b');
+    stnGrad.addColorStop(0.6, '#0f172a');
+    stnGrad.addColorStop(1, '#080d1a');
+    ctx.fillStyle = stnGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // High Canopy Trusses
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 4;
+    for (let tr = 150; tr < 800; tr += 140) {
+      ctx.beginPath();
+      ctx.moveTo(0, tr);
+      ctx.lineTo(W, tr);
+      ctx.stroke();
+    }
+
+    // Platform (Granite floor & yellow tactile safety line)
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 880, W, 420);
+    // Darker platform edge
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(0, 880, W, 25);
+    // Tactile warning strip
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, 905, W, 25);
+
+    // Track trench below platform
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 680, W, 200);
+    ctx.fillStyle = '#475569'; // Steel rail
+    ctx.fillRect(0, 830, W, 20);
+
+    // Train decelerating into platform (Headlights glowing!)
+    let trainSlowX = lerp(-150, 420, easeOut(clamp(st / 4, 0, 1)));
+    ctx.save();
+    ctx.translate(trainSlowX, 740);
+
+    // Train Body
+    let tGrad = ctx.createLinearGradient(0, -130, 0, 40);
+    tGrad.addColorStop(0, '#ffffff');
+    tGrad.addColorStop(0.8, '#e2e8f0');
+    tGrad.addColorStop(1, '#94a3b8');
+    ctx.fillStyle = tGrad;
+
+    ctx.beginPath();
+    ctx.roundRect(-600, -130, 820, 160, [0, 40, 20, 0]);
+    ctx.fill();
+
+    // Red racing stripe
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-600, -25, 820, 25);
+
+    // Cockpit windshield & Headlights
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(100, -100);
+    ctx.lineTo(190, -75);
+    ctx.lineTo(175, -45);
+    ctx.lineTo(95, -60);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dual Glowing Headlights
+    let beamGrad = ctx.createRadialGradient(200, -10, 5, 350, -10, 180);
+    beamGrad.addColorStop(0, 'rgba(255, 255, 200, 0.95)');
+    beamGrad.addColorStop(1, 'rgba(255, 255, 150, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(200, -25);
+    ctx.lineTo(450, -80);
+    ctx.lineTo(450, 40);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+
+    // Inset PIP Card: [RUANG MASINIS / DRIVER CAB]
+    let pipW = 460, pipH = 360;
+    let pipX = W - 86 - pipW, pipY = 320;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+    ctx.beginPath();
+    ctx.roundRect(pipX, pipY, pipW, pipH, 20);
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Inset Header Tag
+    ctx.fillStyle = '#FFE600';
+    ctx.beginPath();
+    ctx.roundRect(pipX + 20, pipY + 20, 210, 40, 12);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("RUANG MASINIS", pipX + 125, pipY + 45);
+
+    // Speedometer Needle dropping from 350 -> 0
+    let curSpeed = Math.round(lerp(350, 0, clamp(st / 4.5, 0, 1)));
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 72px sans-serif';
+    ctx.fillText(curSpeed, pipX + pipW/2, pipY + 180);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '24px sans-serif';
+    ctx.fillText("KM / JAM", pipX + pipW/2, pipY + 225);
+
+    // Brake Lever Active
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.roundRect(pipX + 40, pipY + 270, pipW - 80, 50, 14);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText("REM AKTIF (2 MENIT LALU)", pipX + pipW/2, pipY + 302);
+
+    ctx.restore();
+
+    drawUIHeaders(ctx, t, "Masinis ngerem sejak 2 menit lalu!");
+  }
+
+  // ===========================================================
+  // SCENE 11: 55.9s - 63.24s
+  // "Temukan lebih banyak kisah dan fakta menarik lainnya. Hanya di Enigmapedia."
+  // Enigmapedia Outro Branding
+  // ===========================================================
+  else {
+    let st = t - 55.9;
+
+    let bg = ctx.createRadialGradient(W/2, H/2, 100, W/2, H/2, 950);
+    bg.addColorStop(0, '#1c2438');
+    bg.addColorStop(0.6, '#0f1422');
+    bg.addColorStop(1, '#05070c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    let pulse = 1 + Math.sin(st * 4) * 0.05;
+    let sGrad = ctx.createRadialGradient(W/2, 700, 20, W/2, 700, 320 * pulse);
+    sGrad.addColorStop(0, 'rgba(255, 230, 0, 0.45)');
+    sGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.2)');
+    sGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sGrad;
+    ctx.beginPath();
+    ctx.arc(W/2, 700, 320 * pulse, 0, Math.PI*2);
+    ctx.fill();
+
+    // 3D Hexagon Emblem
+    ctx.save();
+    ctx.translate(W/2, 700);
+    ctx.scale(pulse, pulse);
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = '#FFE600';
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      let ang = i * Math.PI / 3;
+      let x = Math.cos(ang) * 110;
+      let y = Math.sin(ang) * 110;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 120px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText("E", 0, 5);
+    ctx.restore();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 74px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("ENIGMAPEDIA", W/2, 920);
+
+    ctx.fillStyle = '#FFE600';
+    ctx.font = '32px sans-serif';
+    ctx.fillText("KISAH & FAKTA MENGAGUMKAN DUNIA", W/2, 980);
+
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath();
+    ctx.roundRect(W/2 - 220, 1060, 440, 85, 42);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.fillText("IKUTI KISAH BERIKUTNYA", W/2, 1115);
+  }
+
+  // Draw Dynamic Active Subtitles
+  drawSubtitles(ctx, t);
+};
+
+window.render = window.renderFrame;
+
+// If in browser interactive mode, render t=0 initially
+window.addEventListener('load', () => {
+  window.render(0);
+});
+</script>
+</body>
+</html>

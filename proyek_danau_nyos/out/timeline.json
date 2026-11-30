@@ -1,0 +1,173 @@
+{
+ "durasi": 122.52606300000001,
+ "fps": 30,
+ "ukuran": [
+  1080,
+  1920
+ ],
+ "vo": "d:\\Video\\proyek_danau_nyos\\input/vo.mp3",
+ "adegan": [
+  {
+   "mulai": 0.0,
+   "selesai": 2.94,
+   "latar": "desa_malam",
+   "musik": "malam"
+  },
+  {
+   "mulai": 2.94,
+   "selesai": 3.86,
+   "latar": "dalam_rumah_malam",
+   "musik": "malam"
+  },
+  {
+   "mulai": 3.86,
+   "selesai": 8.65,
+   "latar": "desa_malam",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 8.65,
+   "selesai": 13.82,
+   "latar": "desa_pagi",
+   "musik": "sedih"
+  },
+  {
+   "mulai": 13.82,
+   "selesai": 17.61,
+   "latar": "desa_pagi",
+   "musik": "sedih"
+  },
+  {
+   "mulai": 17.61,
+   "selesai": 21.21,
+   "latar": "desa_pagi",
+   "musik": "sedih"
+  },
+  {
+   "mulai": 21.21,
+   "selesai": 25.22,
+   "latar": "danau_nyos",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 25.22,
+   "selesai": 29.65,
+   "latar": "danau_nyos",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 29.65,
+   "selesai": 32.21,
+   "latar": "lembah_udara",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 32.21,
+   "selesai": 37.1,
+   "latar": "penampang_nyos",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 37.1,
+   "selesai": 40.32,
+   "latar": "penampang_nyos",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 40.32,
+   "selesai": 42.9,
+   "latar": "lembah_udara",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 42.9,
+   "selesai": 45.25,
+   "latar": "desa_malam",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 45.25,
+   "selesai": 50.61,
+   "latar": "danau_nyos",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 50.61,
+   "selesai": 54.94,
+   "latar": "dalam_rumah_malam",
+   "musik": "sedih"
+  },
+  {
+   "mulai": 54.94,
+   "selesai": 60.99,
+   "latar": "desa_pagi",
+   "musik": "sedih"
+  },
+  {
+   "mulai": 60.99,
+   "selesai": 64.79,
+   "latar": "lab_penelitian",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 64.79,
+   "selesai": 69.35,
+   "latar": "danau_nyos",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 69.35,
+   "selesai": 75.11,
+   "latar": "lab_penelitian",
+   "musik": "semangat"
+  },
+  {
+   "mulai": 75.11,
+   "selesai": 81.2,
+   "latar": "penampang_nyos",
+   "musik": "misteri"
+  },
+  {
+   "mulai": 81.2,
+   "selesai": 88.82,
+   "latar": "penampang_nyos",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 88.82,
+   "selesai": 92.06,
+   "latar": "danau_nyos",
+   "musik": "tegang"
+  },
+  {
+   "mulai": 92.06,
+   "selesai": 95.76,
+   "latar": "penampang_nyos",
+   "musik": "semangat"
+  },
+  {
+   "mulai": 95.76,
+   "selesai": 101.95,
+   "latar": "danau_nyos",
+   "musik": "semangat"
+  },
+  {
+   "mulai": 101.95,
+   "selesai": 109.58,
+   "latar": "lembah_udara",
+   "musik": "hangat"
+  },
+  {
+   "mulai": 109.58,
+   "selesai": 115.02,
+   "latar": "danau_nyos",
+   "musik": "hangat"
+  },
+  {
+   "mulai": 115.02,
+   "selesai": 122.526,
+   "latar": "danau_nyos",
+   "musik": "hangat"
+  }
+ ]
+}

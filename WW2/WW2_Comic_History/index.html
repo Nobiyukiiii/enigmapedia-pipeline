@@ -1,0 +1,1739 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: 'FellSC'; src: url(fonts/IMFeENsc28P.ttf); font-display: block; }
+@font-face { font-family: 'Fell'; src: url(fonts/IMFeENrm28P.ttf); font-display: block; }
+@font-face { font-family: 'FellIt'; src: url(fonts/IMFeENit28P.ttf); font-display: block; }
+@font-face { font-family: 'Lilita'; src: url(fonts/LilitaOne-Regular.ttf); font-display: block; }
+@font-face { font-family: 'OldStd'; src: url(fonts/OldStandard-Regular.ttf); font-display: block; }
+@font-face { font-family: 'OldStdB'; src: url(fonts/OldStandard-Bold.ttf); font-display: block; }
+@font-face { font-family: 'OldStdIt'; src: url(fonts/OldStandard-Italic.ttf); font-display: block; }
+html, body { margin: 0; background: #1d1a17; overflow: hidden; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Kenapa Perang Dunia 2 Bisa Terjadi? — Comic History Cartoon (1080x1920 @ 30fps, 70.61s)
+const W = window.innerWidth || 1080, H = window.innerHeight || 1920;
+const cv = document.getElementById('c');
+cv.width = W; cv.height = H;
+const MAIN = cv.getContext('2d');
+let ctx = MAIN;
+
+const QS = new URLSearchParams(location.search);
+const DUR_FULL = 70.61;
+const FROM = +(QS.get('from') || 0);
+const TO = +(QS.get('to') || DUR_FULL);
+window.DUR = TO - FROM;
+
+const C = {
+  paper: '#F1E8D2',
+  ink: '#2B2219',
+  de: '#5D6672',
+  dePatch: '#7A8390',
+  deDark: '#424952',
+  uk: '#6E93D6',
+  pl: '#D9705F',
+  au: '#E2B85A',
+  cz: '#8DB56F',
+  sea: '#A6CCD3',
+  red: '#C8463A',
+  gold: '#FFE600',
+  brass: '#D9B158',
+  caption: '#F5E9C4',
+  table: '#7B6A57',
+};
+
+// ---------------------------------------------------------------- deterministic maths & easing
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const D2R = Math.PI / 180;
+const twos = t => Math.floor(t * 12 + 1e-6) / 12;
+const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const angOf = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+
+const EASE = {
+  lin: u => u,
+  io: u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+  o: u => 1 - Math.pow(1 - u, 3),
+  i: u => u * u * u,
+  back: u => { const c = 1.7; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); },
+  el: u => u >= 1 ? 1 : 1 - Math.exp(-5.5 * u) * Math.cos(u * Math.PI * 3.1),
+};
+
+function K(t, keys) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    const [t1, v1, e] = keys[i];
+    if (t <= t1) {
+      const [t0, v0] = keys[i - 1];
+      const u = EASE[e || 'io'](clamp((t - t0) / Math.max(t1 - t0, 1e-6), 0, 1));
+      return Array.isArray(v0) ? v0.map((a, j) => lerp(a, v1[j], u)) : lerp(v0, v1, u);
+    }
+  }
+  return keys[keys.length - 1][1];
+}
+
+const wob = (t, t0, amp, f = 5, d = 7) => t < t0 ? 0 : amp * Math.exp(-(t - t0) * d) * Math.sin(2 * Math.PI * f * (t - t0));
+const hop = (t, t0, t1, h) => t > t0 && t < t1 ? -h * Math.sin(Math.PI * (t - t0) / (t1 - t0)) : 0;
+const popIn = (t, t0, d = 0.18) => t < t0 ? 0 : t - t0 < d ? EASE.el((t - t0) / d) : 1;
+
+function hash(n) {
+  n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4;
+  n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return (n >>> 0) / 4294967296;
+}
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+function canvas(w, h) {
+  const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c;
+}
+
+// ---------------------------------------------------------------- timeline (synced to vo.mp3 & words.json)
+const T = {
+  // Overview -> Panel 1 (0..16.5)
+  pushIn0: 2.2, pushIn1: 4.8,
+  snip19_0: 6.6, snip19_1: 8.8,
+  slip19: 9.2, stamp19: 10.6, sack19: 12.1,
+  // P1 -> P2 (16.5..24.8)
+  p2out: 16.4, p2in: 17.0,
+  crash: 19.65, tear29: 20.5, coins: 21.0,
+  // P2 -> P3 (24.8..35.5)
+  p3out: 24.75, p3in: 25.35,
+  baton: 28.0, tag33: 29.0, grab33: 32.0, rip33: 33.4, fling33: 33.9,
+  // P3 -> P4 (35.5..48.0)
+  p4out: 35.4, p4in: 36.15,
+  rhCut: 37.3, rhSlap: 38.05,
+  auSlap: 40.05,
+  sdCut: 42.1, sdSlap: 42.85,
+  panWatch0: 44.3, panWatch1: 45.2,
+  // P4 -> P5 (48.0..55.6)
+  p5out: 47.9, p5in: 48.45,
+  hand39: 49.4, press39: 51.6, curl39: 52.3, stamp39: 53.5,
+  // P5 -> P6 (55.6..64.9)
+  p6out: 55.55, p6in: 56.25,
+  tilt0: 56.4, tilt1: 57.9,
+  lit1: 57.94, lit2: 59.12, lit3: 60.12, lit4: 61.9,
+  pin39: 62.6,
+  // P6 -> Finale (64.9..70.61)
+  back0: 64.9, back1: 65.7, title: 65.35,
+};
+
+let WORDS = [];
+let CUES = [];
+
+function buildCues(words) {
+  // Group words into comfortable 3-5 word chunks with >=1.8s hold where possible, keeping 100% word alignment
+  const cues = [];
+  let cur = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    cur.push(w);
+    const span = w.e - cur[0].s;
+    const isEnd = /[.,?!]$/.test(w.w);
+    const nextGap = i + 1 < words.length ? words[i + 1].s - w.e : 1.0;
+    if ((cur.length >= 5) || (isEnd && (cur.length >= 3 || span >= 1.5 || nextGap > 0.28)) || (cur.length >= 4 && span >= 1.7)) {
+      cues.push({
+        s: cur[0].s,
+        e: cur[cur.length - 1].e,
+        words: cur.slice(),
+        text: cur.map(x => x.w).join(' '),
+      });
+      cur = [];
+    }
+  }
+  if (cur.length) {
+    cues.push({ s: cur[0].s, e: cur[cur.length - 1].e, words: cur, text: cur.map(x => x.w).join(' ') });
+  }
+  // Pad end times gently up to next cue - 0.04s (or +0.45s at end) for smooth reading hold
+  for (let i = 0; i < cues.length; i++) {
+    const nextS = i + 1 < cues.length ? cues[i + 1].s - 0.03 : DUR_FULL - 0.08;
+    cues[i].dispEnd = Math.min(nextS, Math.max(cues[i].e + 0.45, cues[i].s + 1.8));
+  }
+  return cues;
+}
+
+// ---------------------------------------------------------------- typography helpers (OldStd for numbers!)
+const NUM_RE = /\d+(?:[.,–-]\d+)*/g;
+function numFont(base) {
+  const m = base.match(/(\d+(?:\.\d+)?)px\s+(\S+)/);
+  if (!m) return base;
+  const size = +m[1], fam = m[2];
+  const face = /It/.test(fam) ? 'OldStdIt' : /Lilita|B/.test(fam) ? 'OldStdB' : 'OldStd';
+  return `${Math.round(size * (face === 'OldStdB' ? 0.92 : 0.9))}px ${face}`;
+}
+function textRuns(text) {
+  const out = []; let i = 0;
+  for (const m of text.matchAll(NUM_RE)) {
+    if (m.index > i) out.push([text.slice(i, m.index), 0]);
+    out.push([m[0], 1]);
+    i = m.index + m[0].length;
+  }
+  if (i < text.length) out.push([text.slice(i), 0]);
+  return out;
+}
+function measureMixed(g, text, base) {
+  const nf = numFont(base); let w = 0;
+  for (const [t, n] of textRuns(text)) { g.font = n ? nf : base; w += g.measureText(t).width; }
+  g.font = base; return w;
+}
+function fillMixed(g, text, x, y, base, align = 'left') {
+  const nf = numFont(base), w = measureMixed(g, text, base), a0 = g.textAlign;
+  let cx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  g.textAlign = 'left';
+  for (const [t, n] of textRuns(text)) {
+    g.font = n ? nf : base;
+    g.fillText(t, cx, y);
+    cx += g.measureText(t).width;
+  }
+  g.font = base; g.textAlign = a0; return w;
+}
+function spaced(g, text, x, y, sp) {
+  const ch = [...text], w = ch.map(c => g.measureText(c).width);
+  const tot = w.reduce((a, b) => a + b, 0) + sp * (ch.length - 1);
+  let cx = x - tot / 2;
+  ch.forEach((c, i) => { g.fillText(c, cx, y); cx += w[i] + sp; });
+  return tot;
+}
+function spacedLeft(g, text, x, y, sp) {
+  const a = g.textAlign; g.textAlign = 'left'; let cx = x;
+  for (const c of text) { g.fillText(c, cx, y); cx += g.measureText(c).width + sp; }
+  g.textAlign = a;
+}
+
+// ---------------------------------------------------------------- map projection (Central Europe for 1080x1920)
+const LON0 = 12.2, LAT0 = 50.8, CX = 540, CY = 880, KS = 74;
+const KX = KS * Math.cos(LAT0 * D2R);
+const P = (lon, lat) => [CX + (lon - LON0) * KX, CY - (lat - LAT0) * KS];
+
+function decode(topo) {
+  const [sx, sy] = topo.transform.scale, [tx, ty] = topo.transform.translate;
+  const arcs = topo.arcs.map(a => {
+    let x = 0, y = 0;
+    return a.map(([dx, dy]) => { x += dx; y += dy; return [x * sx + tx, y * sy + ty]; });
+  });
+  const ring = idx => {
+    const pts = [];
+    for (const i of idx) {
+      const a = i < 0 ? arcs[~i].slice().reverse() : arcs[i];
+      pts.push(...(pts.length ? a.slice(1) : a));
+    }
+    return pts;
+  };
+  const out = {};
+  for (const g of topo.objects.countries.geometries) {
+    const polys = g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : [];
+    out[g.properties.name] = polys.map(p => p.map(ring));
+  }
+  return out;
+}
+
+function pathOf(polys, g) {
+  g.beginPath();
+  for (const poly of polys) for (const r of poly) {
+    let any = false;
+    for (const [lo, la] of r) {
+      const [x, y] = P(lo, la);
+      if (x > -900 && x < W + 900 && y > -900 && y < H + 900) { any = true; break; }
+    }
+    if (!any) continue;
+    r.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.closePath();
+  }
+}
+
+const GROUPS = [
+  { fill: C.de, members: ['Germany'] },
+  { fill: C.uk, members: ['France', 'Monaco', 'United Kingdom', 'Ireland'] },
+  { fill: C.pl, members: ['Poland'] },
+  { fill: C.au, members: ['Austria', 'Hungary'] },
+  { fill: C.cz, members: ['Czechia', 'Slovakia'] },
+  { fill: '#B9A27E', members: ['Lithuania', 'Belarus', 'Ukraine', 'Russia', 'Latvia', 'Moldova'] },
+  { fill: '#D99A5B', members: ['Italy', 'San Marino', 'Vatican', 'Slovenia', 'Croatia', 'Bosnia and Herz.'] },
+  { fill: '#D9705F', members: ['Switzerland', 'Liechtenstein'] },
+  { fill: '#E9CF83', members: ['Belgium'] },
+  { fill: '#EA9C5C', members: ['Netherlands'] },
+  { fill: '#AEBB8E', members: ['Luxembourg'] },
+  { fill: '#C7867A', members: ['Denmark'] },
+  { fill: '#D8C48E', members: ['Sweden', 'Norway'] },
+  { fill: '#C99A6E', members: ['Serbia', 'Romania', 'Montenegro', 'Kosovo', 'Albania', 'Macedonia', 'Bulgaria', 'Spain', 'Andorra', 'Portugal'] },
+];
+
+// Rhineland border line & region polygon (western Germany strip)
+const RH_LINE = [[6.1, 51.8], [6.8, 51.3], [7.2, 50.6], [7.6, 50.0], [7.9, 49.4], [8.1, 48.9]];
+const RH_POLY = [[5.4, 52.0], [7.9, 51.8], [8.3, 49.8], [7.8, 48.8], [5.4, 48.8]];
+// Sudetenland crescent along western/northern Czechia
+const SD_LINE = [[12.1, 50.3], [13.0, 50.6], [14.2, 50.9], [15.6, 50.7], [17.0, 50.3], [17.6, 49.9]];
+const SD_POLY = [[11.8, 51.4], [18.3, 51.4], [17.9, 49.7], [16.5, 50.1], [14.8, 50.4], [13.3, 50.2], [12.3, 49.3], [11.6, 49.8]];
+
+let geo, idx, img = {}, paperTex, pagePat, tablePat;
+let MAP19, MAP36, MAP39Z, MAPTALL;
+const MS = 1.25, PR = 2.4;
+let PATCH = {};
+
+function makePaper(w, h, seed) {
+  const c = canvas(w, h), g = c.getContext('2d'), r = rng(seed);
+  g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 650 * w * h / (1080 * 1920); i++) {
+    const x = r() * w, y = r() * h, rad = 20 + r() * 140, v = r() < 0.5 ? 0 : 255;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, `rgba(${v},${v},${v},${0.03 + r() * 0.03})`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`);
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  for (let i = 0; i < 4200 * w * h / (1080 * 1920); i++) {
+    const x = r() * w, y = r() * h, a = r() * Math.PI * 2, l = 4 + r() * 18, v = r() < 0.55 ? 40 : 230;
+    g.strokeStyle = `rgba(${v},${v},${v},${0.04 + r() * 0.07})`; g.lineWidth = 0.6 + r() * 0.8;
+    g.beginPath(); g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(a + 1) * l * 0.5, y + Math.sin(a + 1) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l);
+    g.stroke();
+  }
+  const d = g.getImageData(0, 0, w, h), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const n = (r() - 0.5) * 20; p[i] += n; p[i + 1] += n; p[i + 2] += n; }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
+function drawMap(g, mode) {
+  g.fillStyle = C.sea; g.fillRect(-1500, -1500, W + 3000, H + 3000);
+  const all = [];
+  for (const G of GROUPS) for (const m of G.members) if (geo[m]) all.push(...geo[m]);
+  // Engraved coastal ripples
+  g.save(); g.lineJoin = 'round';
+  for (let i = 6; i >= 1; i--) {
+    pathOf(all, g); g.lineWidth = i * 8;
+    g.strokeStyle = i % 2 ? '#97BEC6' : '#AACED4'; g.stroke();
+  }
+  g.restore();
+  // Graticule
+  g.save(); g.strokeStyle = 'rgba(40,70,90,.20)'; g.lineWidth = 1; g.setLineDash([2, 5]);
+  for (let lon = -10; lon <= 35; lon += 5) {
+    const [x0, y0] = P(lon, 65), [x1, y1] = P(lon, 35);
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  }
+  for (let lat = 35; lat <= 65; lat += 5) {
+    const [x0, y0] = P(-10, lat), [x1, y1] = P(35, lat);
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  }
+  g.restore();
+  // Flat printed country fills + lighter inner rim
+  for (const G of GROUPS) { pathOf(G.members.flatMap(m => geo[m] || []), g); g.fillStyle = G.fill; g.fill('evenodd'); }
+  for (const G of GROUPS) {
+    const polys = G.members.flatMap(m => geo[m] || []);
+    g.save(); pathOf(polys, g); g.clip('evenodd'); pathOf(polys, g);
+    g.lineWidth = 10; g.strokeStyle = 'rgba(255,248,230,.20)'; g.stroke(); g.restore();
+  }
+  // Borders & coastlines
+  g.save(); g.lineJoin = 'round';
+  for (const G of GROUPS) for (const m of G.members) {
+    if (!geo[m]) continue; pathOf(geo[m], g);
+    g.lineWidth = 1.4; g.strokeStyle = 'rgba(55,40,30,.52)'; g.stroke();
+  }
+  pathOf(all, g); g.lineWidth = 2.2; g.strokeStyle = 'rgba(40,55,70,.72)'; g.stroke();
+  g.restore();
+
+  if (!mode) return;
+  // Engraved small-caps place names (Indonesian)
+  g.fillStyle = 'rgba(43,34,25,.88)'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  const L = (t, lon, lat, size, sp, rot = 0) => {
+    const [x, y] = P(lon, lat);
+    g.save(); g.translate(x, y); g.rotate(rot * D2R); g.font = `${size}px FellSC`;
+    spaced(g, t, 0, 0, sp); g.restore();
+  };
+  L('jerman', 10.3, 51.3, 34, 8, -2);
+  L('polandia', 19.2, 52.1, 28, 6, -2);
+  L('prancis', 2.8, 47.6, 30, 7, -3);
+  L('austria', 14.2, 47.4, 21, 3, -4);
+  L('ceko', 15.2, 49.8, 19, 2, -2);
+  L('inggris', -1.2, 52.5, 22, 4, -4);
+  L('belgia', 4.4, 50.6, 15, 2, -6);
+  L('italia', 12.1, 44.3, 24, 5, 6);
+  g.font = 'italic 22px FellIt'; g.fillStyle = 'rgba(30,60,75,.55)';
+  { const [x, y] = P(3.8, 55.2); g.save(); g.translate(x, y); g.rotate(-10 * D2R); spaced(g, 'Laut Utara', 0, 0, 2); g.restore(); }
+
+  // Compass rose + km scale bar (placed above caption band y <= 1410, inside safe right <= 960)
+  {
+    const cx = 895, cy = 1315;
+    g.save(); g.translate(cx, cy); g.strokeStyle = C.ink; g.fillStyle = C.ink; g.lineWidth = 1.4;
+    g.beginPath(); g.arc(0, 0, 28, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(0, 0, 23, 0, Math.PI * 2); g.lineWidth = 0.8; g.stroke();
+    for (let i = 0; i < 4; i++) {
+      g.rotate(Math.PI / 2);
+      g.beginPath(); g.moveTo(0, -38); g.lineTo(6, 0); g.lineTo(-6, 0); g.closePath();
+      i === 3 ? g.fill() : g.stroke();
+    }
+    g.font = '18px FellSC'; g.textAlign = 'center'; g.fillText('u', 0, -49); g.restore();
+  }
+  {
+    const km = KS / 111.2, x0 = 670, y0 = 1388, L200 = 200 * km;
+    g.save(); g.fillStyle = C.ink; g.strokeStyle = C.ink; g.lineWidth = 1.2;
+    for (let i = 0; i < 4; i++) {
+      const xa = x0 + i * L200 / 2;
+      i % 2 ? g.strokeRect(xa, y0, L200 / 2, 6) : g.fillRect(xa, y0, L200 / 2, 6);
+    }
+    g.font = '16px OldStd'; g.textAlign = 'center'; g.textBaseline = 'bottom';
+    [0, 200, 400].forEach((k, i) => g.fillText(String(k), x0 + i * L200, y0 - 4));
+    g.font = '16px Fell'; g.textAlign = 'left'; g.fillText('km', x0 + 2 * L200 + 10, y0 - 4);
+    g.restore();
+  }
+}
+
+function bakeMap(mode) {
+  const c = canvas(W * MS, H * MS), g = c.getContext('2d');
+  g.scale(MS, MS); drawMap(g, mode);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.55; g.drawImage(paperTex, 0, 0);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+const TALL = { x0: -250, y0: -500, w: 1580, h: 2800 };
+function bakeMapTall() {
+  const c = canvas(TALL.w, TALL.h), g = c.getContext('2d');
+  g.translate(-TALL.x0, -TALL.y0); drawMap(g, 'tall');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const tex = makePaper(1024, 1024, 51);
+  g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.55;
+  for (let y = 0; y < TALL.h; y += 1024) for (let x = 0; x < TALL.w; x += 1024) g.drawImage(tex, x, y);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+function bakeMapPolandZoom(centerPt, z) {
+  const c = canvas(W, H), g = c.getContext('2d');
+  g.translate(540, 820); g.scale(z, z); g.translate(-centerPt[0], -centerPt[1]);
+  drawMap(g, null);
+  g.fillStyle = 'rgba(43,34,25,.85)'; g.font = '24px FellSC'; g.textAlign = 'center';
+  const [px, py] = P(19.3, 52.1); spaced(g, 'polandia', px, py, 5);
+  const [gx, gy] = P(13.8, 52.3); spaced(g, 'jerman', gx, gy, 5);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.6; g.drawImage(paperTex, 0, 0);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+// ---------------------------------------------------------------- paper patches & fold helpers
+function silhouette(src, col) {
+  const c = canvas(src.width, src.height), g = c.getContext('2d');
+  g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+function bakePolyPatch(clipFn, box, col, seed, labelText, labelPt, labelRot = 0, labelSize = 18) {
+  const w = (box.x1 - box.x0) * PR, h = (box.y1 - box.y0) * PR;
+  const shape = canvas(w, h), k = shape.getContext('2d');
+  k.setTransform(PR, 0, 0, PR, -box.x0 * PR, -box.y0 * PR);
+  k.save(); clipFn(k); k.clip('evenodd');
+  k.fillStyle = col; k.fillRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
+  clipFn(k); k.lineWidth = 10; k.strokeStyle = 'rgba(255,248,230,.18)'; k.stroke();
+  k.setLineDash([6, 5]); clipFn(k); k.lineWidth = 3; k.strokeStyle = 'rgba(32,36,44,.55)'; k.stroke();
+  k.restore();
+  if (labelText && labelPt) {
+    k.save(); k.fillStyle = 'rgba(246,239,224,.95)'; k.textAlign = 'center'; k.textBaseline = 'middle';
+    k.font = `${labelSize}px FellSC`; k.translate(labelPt[0], labelPt[1]); k.rotate(labelRot * D2R);
+    spaced(k, labelText, 0, 0, 2); k.restore();
+  }
+  k.setTransform(1, 0, 0, 1, 0, 0);
+  const tex = makePaper(Math.ceil(w), Math.ceil(h), seed);
+  k.globalCompositeOperation = 'source-atop';
+  const t2 = canvas(w, h), q2 = t2.getContext('2d');
+  q2.drawImage(shape, 0, 0); q2.globalCompositeOperation = 'overlay'; q2.globalAlpha = 0.6; q2.drawImage(tex, 0, 0);
+  k.drawImage(t2, 0, 0); k.globalCompositeOperation = 'source-over';
+
+  const card = canvas(w, h), q = card.getContext('2d'), r = rng(seed + 3);
+  for (let i = 0; i < 20; i++) {
+    const a = i / 20 * Math.PI * 2, rr = 6 * PR * (0.9 + r() * 0.16);
+    q.drawImage(shape, Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  q.globalCompositeOperation = 'source-in'; q.fillStyle = C.paper; q.fillRect(0, 0, w, h);
+  q.globalCompositeOperation = 'source-over';
+  q.save(); q.shadowColor = 'rgba(40,28,15,.35)'; q.shadowBlur = 2 * PR; q.drawImage(shape, 0, 0); q.restore();
+
+  const cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2;
+  return { cv: card, box, center: [cx, cy], sil: silhouette(card, '#000') };
+}
+
+function drawPatch(g, Pc, o = {}) {
+  const c = o.c || Pc.center, h = o.h || 0, k = (o.k || 1) * (1 + 0.08 * h), z = o.z || 1;
+  g.save();
+  g.shadowColor = `rgba(30,20,10,${(o.shadowA ?? 0.5) - 0.16 * h})`;
+  g.shadowBlur = (3 + 28 * h) * z; g.shadowOffsetX = (3 + 28 * h) * z; g.shadowOffsetY = (4 + 40 * h) * z;
+  g.translate(c[0], c[1]); g.rotate((o.rot || 0) * D2R); g.scale(k, k);
+  g.drawImage(Pc.cv, Pc.box.x0 - Pc.center[0], Pc.box.y0 - Pc.center[1], Pc.cv.width / PR, Pc.cv.height / PR);
+  g.restore();
+}
+
+function cutPiece(Pc, poly, tornLine) {
+  const c = canvas(Pc.cv.width, Pc.cv.height), g = c.getContext('2d');
+  g.setTransform(PR, 0, 0, PR, -(Pc.box.x0 - Pc.center[0]) * PR, -(Pc.box.y0 - Pc.center[1]) * PR);
+  g.beginPath(); poly.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.save(); g.clip();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(Pc.cv, 0, 0);
+  if (tornLine) {
+    g.setTransform(PR, 0, 0, PR, -(Pc.box.x0 - Pc.center[0]) * PR, -(Pc.box.y0 - Pc.center[1]) * PR);
+    g.beginPath(); tornLine.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+    g.globalCompositeOperation = 'source-atop'; g.strokeStyle = '#F6EFDF'; g.lineWidth = 6; g.lineJoin = 'round'; g.stroke();
+    g.strokeStyle = 'rgba(160,140,110,.5)'; g.lineWidth = 1.2; g.stroke();
+  }
+  g.restore();
+  return { cv: c, box: Pc.box, center: Pc.center, sil: silhouette(c, '#000') };
+}
+
+function foldPieces(Pc, A, B) {
+  const d = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(...d), n = [d[1] / L, -d[0] / L];
+  const far = 600;
+  const flapPoly = [[A[0] - d[0] * 4, A[1] - d[1] * 4], [B[0] + d[0] * 4, B[1] + d[1] * 4], [B[0] + d[0] * 4 + n[0] * far, B[1] + d[1] * 4 + n[1] * far], [A[0] - d[0] * 4 + n[0] * far, A[1] - d[1] * 4 + n[1] * far]];
+  const restPoly = [[A[0] - d[0] * 4, A[1] - d[1] * 4], [B[0] + d[0] * 4, B[1] + d[1] * 4], [B[0] + d[0] * 4 - n[0] * far, B[1] + d[1] * 4 - n[1] * far], [A[0] - d[0] * 4 - n[0] * far, A[1] - d[1] * 4 - n[1] * far]];
+  const flap = cutPiece(Pc, flapPoly), rest = cutPiece(Pc, restPoly);
+  return { flap, rest, back: { cv: silhouette(flap.cv, '#E6DCC4'), box: Pc.box, center: Pc.center }, n, A, B };
+}
+
+function drawFolded(g, F, th, o = {}) {
+  const c = o.c || F.rest.center, s = 1 - Math.cos(th * D2R), [nx, ny] = F.n, An = F.A[0] * nx + F.A[1] * ny;
+  drawPatch(g, F.rest, o);
+  g.save(); g.translate(c[0], c[1]); g.rotate((o.rot || 0) * D2R);
+  g.transform(1 - s * nx * nx, -s * nx * ny, -s * nx * ny, 1 - s * ny * ny, s * An * nx, s * An * ny);
+  g.shadowColor = 'rgba(30,20,10,.38)'; g.shadowBlur = 10 * Math.sin(th * D2R) + 2; g.shadowOffsetX = 5; g.shadowOffsetY = 9 * Math.sin(th * D2R) + 2;
+  const pc = th > 90 ? F.back : F.flap;
+  g.drawImage(pc.cv, pc.box.x0 - pc.center[0], pc.box.y0 - pc.center[1], pc.cv.width / PR, pc.cv.height / PR);
+  g.restore();
+}
+
+// ---------------------------------------------------------------- puppet rigs (exact brass-pin local coords from parts/pivots.json!)
+// Every PNG is at UP=2 scale, so scale s/2 draws at sheet-scale s.
+const RIG = {
+  de: {
+    s: 0.42,
+    neck: [312, 80], sh: { L: [110, 181], R: [512, 180] }, hip: { L: [195, 760], R: [430, 760] },
+    torso: 5,
+    heads: { gloomy: 0, angry: 1, smug: 2, fierce: 3 }, headPin: [320, 454], headTop: [320, 74],
+    hat: { id: 4, p: [315, 315], k: 0.96, rot: -4 },
+    uarm: { L: { id: 6, p: [109, 90], e: [104, 347] }, R: { id: 7, p: [104, 89], e: [110, 348] } },
+    farm: {
+      openR: { id: 10, p: [98, 132], h: [440, 145], flip: false },
+      openL: { id: 10, p: [98, 132], h: [440, 145], flip: true },
+      fistL: { id: 11, p: [437, 118], h: [110, 118], flip: false },
+      fistR: { id: 11, p: [437, 118], h: [110, 118], flip: true },
+    },
+    leg: { L: { id: 8, p: [208, 88], f: [120, 840] }, R: { id: 9, p: [145, 89], f: [260, 825] } },
+  },
+  civ: {
+    s: 0.42,
+    neck: [286, 79], sh: { L: [85, 180], R: [487, 179] }, hip: { L: [175, 750], R: [398, 750] },
+    torso: 5,
+    heads: { smile: 0, sad: 1, angry: 2, scared: 3 }, headPin: [321, 465], headTop: [321, 86],
+    hat: { id: 4, p: [306, 285], k: 0.96, rot: -2 },
+    uarm: { L: { id: 6, p: [123, 88], e: [120, 345] }, R: { id: 7, p: [116, 88], e: [121, 347] } },
+    farm: {
+      openR: { id: 10, p: [99, 130], h: [440, 142], flip: false },
+      openL: { id: 10, p: [99, 130], h: [440, 142], flip: true },
+      fistL: { id: 11, p: [437, 117], h: [110, 117], flip: false },
+      fistR: { id: 11, p: [437, 117], h: [110, 117], flip: true },
+    },
+    leg: { L: { id: 8, p: [214, 89], f: [125, 840] }, R: { id: 9, p: [144, 86], f: [260, 825] } },
+  },
+  uk: {
+    s: 0.43,
+    neck: [312, 80], sh: { L: [110, 181], R: [512, 180] }, hip: { L: [195, 760], R: [430, 760] },
+    torso: 5,
+    heads: { calm: 0, shock: 1, worried: 2, stern: 3 }, headPin: [321, 465], headTop: [321, 82],
+    hat: { id: 4, p: [311, 290], k: 0.92, rot: 0 },
+    uarm: { L: { id: 6, p: [109, 90], e: [104, 347] }, R: { id: 7, p: [104, 89], e: [110, 348] } },
+    farm: {
+      openR: { id: 10, p: [98, 132], h: [440, 145], flip: false },
+      openL: { id: 10, p: [98, 132], h: [440, 145], flip: true },
+      fistL: { id: 11, p: [437, 118], h: [110, 118], flip: false },
+      fistR: { id: 11, p: [437, 118], h: [110, 118], flip: true },
+    },
+    leg: { L: { id: 8, p: [208, 88], f: [120, 840] }, R: { id: 9, p: [145, 89], f: [260, 825] } },
+  },
+};
+
+function putLocal(g, sheet, id, pv, at, rotRad, s, flip = false) {
+  const im = img[`${sheet}_${id}`];
+  g.save(); g.translate(at[0], at[1]); g.rotate(rotRad);
+  g.scale(s * (flip ? -1 : 1), s);
+  g.drawImage(im, -pv[0], -pv[1]);
+  g.restore();
+}
+
+function follow(pv, q, at, rotRad, s) {
+  const dx = (q[0] - pv[0]) * s, dy = (q[1] - pv[1]) * s;
+  const c = Math.cos(rotRad), sn = Math.sin(rotRad);
+  return [at[0] + dx * c - dy * sn, at[1] + dx * sn + dy * c];
+}
+
+function ik(S, Tg, L1, L2, bend) {
+  const d = clamp(len(S, Tg), Math.abs(L1 - L2) + 1, L1 + L2 - 0.5), a = angOf(S, Tg);
+  const th = a + bend * Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+  const E = [S[0] + L1 * Math.cos(th), S[1] + L1 * Math.sin(th)];
+  const Hh = [S[0] + d * Math.cos(a), S[1] + d * Math.sin(a)];
+  return { E, H: Hh, ua: th, fa: angOf(E, Hh) };
+}
+
+function layerShadow(g, on) {
+  if (on) { g.shadowColor = 'rgba(35,22,8,0.38)'; g.shadowBlur = 5; g.shadowOffsetX = 3; g.shadowOffsetY = 4; }
+  else { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
+}
+
+function drawPuppet(g, key, pose, extra) {
+  const R = RIG[key], s = (pose.s || R.s) * (pose.k || 1), tr = (pose.rot || 0) * D2R, at = pose.at;
+  const Tf = q => follow(R.neck, q, at, tr, s);
+
+  for (const side of ['L', 'R']) {
+    const Lg = R.leg[side], hp = Tf(R.hip[side]);
+    const restAng = angOf(Lg.p, Lg.f);
+    putLocal(g, key, Lg.id, Lg.p, hp, ((pose.leg?.[side] ?? 90) * D2R) - restAng, s);
+  }
+
+  const arms = {};
+  for (const side of ['L', 'R']) {
+    const U = R.uarm[side], S = Tf(R.sh[side]), tgt = pose.hand[side];
+    const fKey = pose.farm?.[side] || (tgt[0] >= S[0] ? 'openR' : 'openL');
+    const F = R.farm[fKey];
+    const L1 = len(U.p, U.e) * s, L2 = len(F.p, F.h) * s;
+    const sol = ik(S, tgt, L1, L2, pose.bend?.[side] ?? (side === 'L' ? 1 : -1));
+    arms[side] = { U, F, S, sol };
+  }
+
+  const drawUpper = side => {
+    const a = arms[side];
+    putLocal(g, key, a.U.id, a.U.p, a.S, a.sol.ua - angOf(a.U.p, a.U.e), s);
+  };
+  const drawFore = side => {
+    const a = arms[side];
+    if (a.F.flip) {
+      const restA = Math.PI - angOf(a.F.p, a.F.h);
+      putLocal(g, key, a.F.id, a.F.p, a.sol.E, a.sol.fa - restA, s, true);
+    } else {
+      putLocal(g, key, a.F.id, a.F.p, a.sol.E, a.sol.fa - angOf(a.F.p, a.F.h), s, false);
+    }
+  };
+
+  for (const side of ['L', 'R']) if (pose.behind?.[side]) { drawUpper(side); drawFore(side); }
+  for (const side of ['L', 'R']) if (!pose.behind?.[side]) drawUpper(side);
+  putLocal(g, key, R.torso, R.neck, at, tr, s);
+  if (extra?.afterTorso) extra.afterTorso(Tf, tr, s);
+  for (const side of ['L', 'R']) if (pose.under?.[side]) drawFore(side);
+
+  const hid = R.heads[pose.head] ?? 0;
+  const hr = ((pose.rot || 0) + (pose.headRot || 0)) * D2R;
+  const hs = s * (pose.pop || 1);
+  putLocal(g, key, hid, R.headPin, at, hr, hs);
+  const top = follow(R.headPin, R.headTop, at, hr, hs);
+  if (!pose.noHat) {
+    const hd = pose.hat || [0, 0, 0];
+    putLocal(g, key, R.hat.id, R.hat.p, [top[0] + hd[0], top[1] + hd[1]], hr + (R.hat.rot + hd[2]) * D2R, hs * R.hat.k);
+  }
+  if (extra?.beforeFore) extra.beforeFore(Tf, tr, s);
+  for (const side of ['L', 'R']) if (!pose.behind?.[side] && !pose.under?.[side]) drawFore(side);
+  return { hand: { L: arms.L.sol.H, R: arms.R.sol.H }, head: at, top };
+}
+
+let LAYER;
+function drawLayer(dst, cam, fn) {
+  const g = LAYER.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  applyCam(g, cam); layerShadow(g, true);
+  fn(g);
+  dst.save(); dst.setTransform(1, 0, 0, 1, 0, 0);
+  dst.shadowColor = 'rgba(30,18,6,.42)'; dst.shadowBlur = 18 * cam.z;
+  dst.shadowOffsetX = 11 * cam.z; dst.shadowOffsetY = 16 * cam.z;
+  dst.drawImage(LAYER, 0, 0); dst.restore();
+}
+
+function applyCam(g, cam) {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.translate(W / 2 + cam.sx, H / 2 + cam.sy); g.rotate(cam.sr * D2R); g.scale(cam.z, cam.z);
+  g.translate(-cam.f[0], -cam.f[1]);
+}
+function shake(t, t0, amp, f = 15, d = 11) {
+  if (t < t0) return [0, 0, 0];
+  const u = t - t0, e = Math.exp(-u * d);
+  return [-amp * 0.45 * e * Math.sin(2 * Math.PI * (f - 4) * u + 1), amp * e * Math.sin(2 * Math.PI * f * u), amp * 0.02 * e * Math.sin(2 * Math.PI * 9 * u)];
+}
+
+// ---------------------------------------------------------------- props & effects drawn as paper
+function cardStroke(g, path, fill, w = 6) {
+  g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = C.paper; g.stroke(path);
+  g.fillStyle = fill; g.fill(path);
+}
+function brass(g, x, y, r) {
+  const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  gr.addColorStop(0, '#FFF1BF'); gr.addColorStop(0.35, C.brass); gr.addColorStop(1, '#7A5A1E');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(60,40,10,.55)'; g.lineWidth = 1; g.stroke();
+}
+function scissors(g, x, y, ang, open) {
+  g.save(); g.translate(x, y); g.rotate(ang);
+  for (const sgn of [-1, 1]) {
+    g.save(); g.rotate(sgn * open / 2);
+    g.shadowColor = 'rgba(30,20,10,.45)'; g.shadowBlur = 10; g.shadowOffsetX = 7; g.shadowOffsetY = 10;
+    const blade = new Path2D(); blade.moveTo(-8, -9 * sgn); blade.quadraticCurveTo(68, -10 * sgn, 128, 0); blade.quadraticCurveTo(68, 4 * sgn, -8, 7 * sgn); blade.closePath();
+    cardStroke(g, blade, '#B8C0C7');
+    g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(70,80,90,.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(4, 0); g.quadraticCurveTo(68, -3 * sgn, 122, 0); g.stroke();
+    const ring = new Path2D(); ring.ellipse(-44, 22 * sgn, 28, 19, -0.35 * sgn, 0, Math.PI * 2); ring.moveTo(-26, 22 * sgn); ring.ellipse(-44, 22 * sgn, 16, 10, -0.35 * sgn, 0, Math.PI * 2, true);
+    const arm = new Path2D(); arm.moveTo(-8, -8 * sgn); arm.lineTo(-28, 10 * sgn); arm.lineTo(-20, 18 * sgn); arm.lineTo(2, 4 * sgn); arm.closePath();
+    g.shadowColor = 'rgba(30,20,10,.45)'; g.shadowBlur = 10; g.shadowOffsetX = 7; g.shadowOffsetY = 10;
+    cardStroke(g, arm, C.red); cardStroke(g, ring, C.red);
+    g.restore();
+  }
+  brass(g, 0, 0, 8); g.restore();
+}
+
+function alongLine(pts, s) {
+  let tot = 0; for (let i = 1; i < pts.length; i++) tot += len(pts[i - 1], pts[i]);
+  let d = clamp(s, 0, 1) * tot;
+  for (let i = 1; i < pts.length; i++) {
+    const l = len(pts[i - 1], pts[i]);
+    if (d <= l || i === pts.length - 1) {
+      const u = clamp(d / Math.max(l, 1e-6), 0, 1);
+      return { p: [lerp(pts[i - 1][0], pts[i][0], u), lerp(pts[i - 1][1], pts[i][1], u)], a: angOf(pts[i - 1], pts[i]) };
+    }
+    d -= l;
+  }
+  return { p: pts[0], a: 0 };
+}
+
+function drawCutLine(g, pts, printU, cutU) {
+  const N = 80, P0 = [];
+  for (let i = 0; i <= N; i++) P0.push(alongLine(pts, i / N).p);
+  const upto = (u, f) => {
+    const n = Math.floor(u * N); if (n < 1) return;
+    g.beginPath(); for (let i = 0; i <= n; i++) i ? g.lineTo(...P0[i]) : g.moveTo(...P0[i]); f();
+  };
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  upto(printU, () => { g.setLineDash([12, 8]); g.strokeStyle = C.ink; g.lineWidth = 3; g.stroke(); });
+  upto(cutU, () => { g.setLineDash([]); g.strokeStyle = 'rgba(250,244,228,.95)'; g.lineWidth = 6.5; g.stroke(); g.strokeStyle = 'rgba(30,24,18,.85)'; g.lineWidth = 2; g.stroke(); });
+  g.restore();
+}
+
+function ticks(g, t, t0, c, sc = 1) {
+  const u = (twos(t) - t0) / 0.25; if (u < 0 || u > 1) return;
+  const r = rng(5 + Math.round(t0 * 10));
+  g.save(); g.strokeStyle = C.ink; g.lineCap = 'round'; g.lineWidth = 5;
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI * 0.95 + i / 8 * Math.PI * 1.9 + (r() - 0.5) * 0.2;
+    const l = 28 * (1 - u * 0.5), ex = 110 * sc * (1 + u * 0.35), ey = 130 * sc * (1 + u * 0.35);
+    g.beginPath(); g.moveTo(c[0] + Math.cos(a) * ex, c[1] + Math.sin(a) * ey);
+    g.lineTo(c[0] + Math.cos(a) * (ex + l), c[1] + Math.sin(a) * (ey + l)); g.stroke();
+  }
+  g.restore();
+}
+
+function flecks(g, t, t0, c, cols, n = 14, sc = 1) {
+  const tt = t - t0; if (tt < 0 || tt > 0.78) return;
+  const r = rng(19 + Math.round(t0 * 10));
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2, v = (220 + r() * 280) * sc, spin = (r() - 0.5) * 18, sz = (7 + r() * 8) * sc;
+    const col = cols[Math.floor(r() * cols.length)];
+    const x = c[0] + Math.cos(a) * (70 * sc + v * tt), y = c[1] + Math.sin(a) * (95 * sc + v * tt) + 650 * tt * tt;
+    const k = 1 - clamp((tt - 0.52) / 0.26, 0, 1);
+    g.save(); g.translate(x, y); g.rotate(spin * tt); g.scale(k, k);
+    g.fillStyle = col; g.shadowColor = 'rgba(30,20,10,.35)'; g.shadowBlur = 3; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
+    g.beginPath(); g.moveTo(-sz, -sz * 0.4); g.lineTo(sz * 0.8, -sz * 0.6); g.lineTo(sz * 0.2, sz * 0.7); g.closePath(); g.fill();
+    g.restore();
+  }
+}
+
+let TXT = [];
+function noteText(g, id, text, x0, y0, x1, y1, pass = false) {
+  const m = g.getTransform();
+  const pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+  TXT.push({ id, text, x0: Math.min(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), x1: Math.max(...pts.map(p => p[0])), y1: Math.max(...pts.map(p => p[1])), cv: g.canvas, pass });
+}
+
+function bubble(g, id, line, x, y, tail, k, spiky) {
+  if (k <= 0.001) return;
+  g.save();
+  g.font = '56px Lilita'; const tw = g.measureText(line).width;
+  const w = Math.max(210, tw + 74), h = 96;
+  g.translate(x, y); g.rotate(-1.5 * D2R); g.scale(k, k);
+  const b = new Path2D(), tx = (tail[0] - x) / k, ty = (tail[1] - y) / k;
+  if (spiky) {
+    const n = 16, r = rng(3);
+    for (let i = 0; i <= n; i++) {
+      const a = i / n * Math.PI * 2, rr = (i % 2 ? 1.0 : 1.18) + (r() - 0.5) * 0.04;
+      const px = Math.cos(a) * w * 0.56 * rr, py = Math.sin(a) * h * 0.64 * rr;
+      i ? b.lineTo(px, py) : b.moveTo(px, py);
+    }
+    b.closePath();
+    const base = Math.atan2(ty, tx), bx = Math.cos(base) * w * 0.42, by = Math.sin(base) * h * 0.48;
+    const wd = new Path2D(); wd.moveTo(bx - 16 * Math.sin(base), by + 16 * Math.cos(base)); wd.lineTo(tx, ty); wd.lineTo(bx + 16 * Math.sin(base), by - 16 * Math.cos(base)); wd.closePath(); b.addPath(wd);
+  } else {
+    const rr = 44, side = tx > 0 ? 1 : -1, tx0 = side > 0 ? w / 2 - 110 : -w / 2 + 50, tx1 = tx0 + 60;
+    b.moveTo(-w / 2 + rr, -h / 2); b.lineTo(w / 2 - rr, -h / 2); b.quadraticCurveTo(w / 2, -h / 2, w / 2, 0); b.quadraticCurveTo(w / 2, h / 2, w / 2 - rr, h / 2);
+    b.lineTo(tx1, h / 2); b.lineTo(tx, ty); b.lineTo(tx0, h / 2);
+    b.lineTo(-w / 2 + rr, h / 2); b.quadraticCurveTo(-w / 2, h / 2, -w / 2, 0); b.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + rr, -h / 2); b.closePath();
+  }
+  g.shadowColor = 'rgba(30,20,10,.38)'; g.shadowBlur = 12; g.shadowOffsetX = 5; g.shadowOffsetY = 8;
+  g.fillStyle = '#FBF6EA'; g.fill(b); g.shadowColor = 'transparent';
+  g.lineWidth = 4; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.stroke(b);
+  g.fillStyle = spiky ? C.red : C.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '56px Lilita'; g.fillText(line, 0, 3);
+  noteText(g, id, line, -w / 2, -h / 2, w / 2, h / 2);
+  g.restore();
+}
+
+function steamPuff(g, x, y, k) {
+  if (k <= 0.001) return;
+  g.save(); g.translate(x, y); g.scale(k, k);
+  const b = new Path2D();
+  [[-16, 4, 15], [0, -8, 19], [18, 2, 14], [4, 10, 14]].forEach(([cx, cy, r]) => { b.moveTo(cx + r, cy); b.arc(cx, cy, r, 0, Math.PI * 2); });
+  g.shadowColor = 'rgba(30,20,10,.32)'; g.shadowBlur = 5; g.shadowOffsetX = 3; g.shadowOffsetY = 4;
+  g.fillStyle = '#FBF6EA'; g.fill(b); g.restore();
+}
+
+function yearTag(g, t, t0, x, y, year, line, id, strip) {
+  const u = clamp((t - t0) / 0.22, 0, 1); if (u <= 0) return;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.font = '54px OldStdB'; const yw = [...year].reduce((a, c) => a + g.measureText(c).width + 2, -2);
+  g.font = '24px FellIt'; const lw = g.measureText(line).width, w = Math.max(240, lw + 52, yw + 54);
+  g.translate(x, lerp(y - 220, y, EASE.back(u))); g.rotate(lerp(-8, -1.2, EASE.o(u)) * D2R);
+  g.shadowColor = 'rgba(30,20,10,.32)'; g.shadowBlur = 8; g.shadowOffsetX = 3; g.shadowOffsetY = 5;
+  g.fillStyle = '#F3EAD6'; g.fillRect(0, 0, w, 122); g.shadowColor = 'transparent';
+  g.strokeStyle = C.ink; g.lineWidth = 2; g.strokeRect(8, 8, w - 16, 106); g.lineWidth = 1; g.strokeRect(13, 13, w - 26, 96);
+  g.fillStyle = C.ink; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.font = '54px OldStdB'; spacedLeft(g, year, 26, 70, 2); noteText(g, id, year, 26, 22, 26 + yw, 72);
+  g.strokeStyle = 'rgba(43,34,25,.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(28, 79); g.lineTo(26 + yw, 79); g.stroke();
+  g.font = '24px FellIt'; g.fillStyle = '#5A4A3A'; g.fillText(line, 28, 102); noteText(g, id + '-l', line, 28, 82, 28 + lw, 108);
+  g.restore();
+  if (!strip) return;
+  const v = clamp((t - strip[0]) / 0.25, 0, 1); if (v <= 0) return;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const sw = measureMixed(g, strip[1], 'italic 25px FellIt') + 40;
+  g.translate(lerp(-480, x + 18, EASE.back(v)), y + 132); g.rotate(lerp(-4, 0.8, EASE.o(v)) * D2R);
+  g.shadowColor = 'rgba(30,20,10,.32)'; g.shadowBlur = 7; g.shadowOffsetX = 3; g.shadowOffsetY = 4;
+  g.fillStyle = '#F3EAD6'; g.fillRect(0, 0, sw, 48); g.shadowColor = 'transparent';
+  g.fillStyle = C.ink; g.textBaseline = 'middle'; fillMixed(g, strip[1], 20, 25, 'italic 25px FellIt');
+  noteText(g, id + '-s', strip[1], 20, 8, sw - 20, 40);
+  g.fillStyle = 'rgba(222,205,165,.96)';
+  [[-12, 4, -12], [sw - 18, 0, 10]].forEach(([tx, ty, ta]) => { g.save(); g.translate(tx + 15, ty + 9); g.rotate(ta * D2R); g.fillRect(-18, -10, 36, 20); g.restore(); });
+  g.restore();
+}
+
+function vignette(g, a = 0.22) {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const v = g.createRadialGradient(W * 0.5, H * 0.45, H * 0.34, W * 0.5, H * 0.5, H * 0.85);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(40,25,10,${a})`);
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+}
+
+// ================================================================ PANEL 1 · 1919 VERSAILLES (0–16.5 s)
+const V_CUT = [P(6.0, 49.5), P(6.3, 49.0), P(7.1, 48.5), P(7.5, 47.9)];
+function drawTreatySlip(g, x, y, rot, stamped, tStamp) {
+  g.save(); g.translate(x, y); g.rotate(rot * D2R);
+  const w = 310, h = 210;
+  g.shadowColor = 'rgba(30,20,10,.42)'; g.shadowBlur = 10; g.shadowOffsetX = 6; g.shadowOffsetY = 8;
+  g.fillStyle = '#FBF6EA'; g.fillRect(-w / 2, -h / 2, w, h); g.shadowColor = 'transparent';
+  g.strokeStyle = C.ink; g.lineWidth = 2; g.strokeRect(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16);
+  g.fillStyle = C.ink; g.textAlign = 'center'; g.font = '24px FellSC';
+  spaced(g, 'perjanjian', 0, -h / 2 + 40, 2);
+  g.font = '32px OldStdB'; g.fillText('VERSAILLES', 0, -h / 2 + 80);
+  g.strokeStyle = 'rgba(43,34,25,.4)'; g.lineWidth = 1.2;
+  for (let ly = -12; ly <= 62; ly += 22) { g.beginPath(); g.moveTo(-110, ly); g.lineTo(110, ly); g.stroke(); }
+  g.font = 'italic 22px FellIt'; g.fillStyle = '#5A4A3A'; g.fillText('Reparasi Berat', 0, 44);
+  if (stamped) {
+    const k = 1 + 0.14 * Math.max(0, 1 - tStamp / 0.12);
+    g.save(); g.translate(18, 26); g.rotate(-14 * D2R); g.scale(k, k);
+    g.strokeStyle = C.red; g.lineWidth = 4; g.strokeRect(-105, -34, 210, 68);
+    g.fillStyle = C.red; g.font = '40px Lilita'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('HUKUMAN!', 0, 2); g.restore();
+  }
+  g.restore();
+}
+
+function drawDebtSack(g, x, y, rot, label) {
+  g.save(); g.translate(x, y); g.rotate(rot * D2R);
+  g.shadowColor = 'rgba(30,20,10,.4)'; g.shadowBlur = 8; g.shadowOffsetX = 4; g.shadowOffsetY = 7;
+  const p = new Path2D();
+  p.moveTo(-36, -65); p.quadraticCurveTo(0, -82, 36, -65); p.lineTo(22, -40);
+  p.quadraticCurveTo(78, 12, 64, 68); p.quadraticCurveTo(0, 86, -64, 68); p.quadraticCurveTo(-78, 12, -22, -40); p.closePath();
+  cardStroke(g, p, '#D6C39A', 6);
+  g.shadowColor = 'transparent'; g.strokeStyle = C.ink; g.lineWidth = 2.5; g.stroke(p);
+  g.fillStyle = C.red; g.fillRect(-26, -44, 52, 9);
+  g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '26px OldStdB';
+  g.fillText(label, 0, 22);
+  g.restore();
+}
+
+function scene1919(t) {
+  const g = ctx, tq = twos(t);
+  const s1 = shake(t, T.stamp19, 11), s2 = shake(t, T.sack19, 13);
+  const cam = {
+    z: K(t, [[0, 1.0], [4.5, 1.0], [9.5, 1.06, 'io'], [16.5, 1.03, 'io']]),
+    f: K(t, [[0, [540, 960]], [9.5, [535, 930], 'io'], [16.5, [540, 950]]]),
+    sx: s1[0] + s2[0], sy: s1[1] + s2[1], sr: s1[2] + s2[2],
+  };
+  applyCam(g, cam);
+  g.drawImage(MAP19, 0, 0, W, H);
+
+  // Versailles border cut line & scissors
+  const printU = clamp((t - 5.6) / 0.8, 0, 1);
+  const cutU = tq < T.snip19_0 ? 0 : EASE.io(clamp((tq - T.snip19_0) / (T.snip19_1 - T.snip19_0), 0, 1));
+  drawCutLine(g, V_CUT, printU, cutU);
+  if (t > 5.8 && t < 9.3) {
+    const sp = alongLine(V_CUT, Math.max(0.01, cutU));
+    let px = sp.p[0], py = sp.p[1];
+    if (t < T.snip19_0) { const u = EASE.o((t - 5.8) / 0.8); px = lerp(px - 220, px, u); py = lerp(py - 280, py, u); }
+    if (t > T.snip19_1) { const u = EASE.i((t - T.snip19_1) / 0.5); px -= 240 * u; py += 420 * u; }
+    const open = t < T.snip19_0 || t > T.snip19_1 ? 0.5 : 0.25 + 0.28 * Math.sin(2 * Math.PI * 3 * (tq - T.snip19_0));
+    scissors(g, px, py, sp.a, open);
+  }
+
+  // Germany puppet slumped on Germany map, weighed down by Versailles & debt sacks
+  const sq = clamp((t - T.sack19) / 0.35, 0, 1);
+  const x = 510 + wob(t, T.stamp19, -8, 5, 8) + wob(t, T.sack19, 10, 6, 9);
+  const y = 980 + 48 * EASE.o(sq) + wob(t, T.sack19, 14, 5, 8) + hop(t, 6.2, 6.65, 22);
+  const rot = K(t, [[0, 0], [8.5, -3], [T.stamp19, -8], [T.sack19, -15, 'el'], [16.5, -12]]) + wob(t, T.sack19, 5, 4, 8);
+  const pop = 1 + wob(t, T.stamp19, 0.08, 3, 9);
+  const dePose = {
+    at: [x, y], rot, head: 'gloomy', headRot: K(t, [[0, 0], [T.stamp19, 8], [T.sack19, 16]]), pop,
+    hat: [0, wob(t, T.stamp19, -18, 5, 8) + wob(t, T.sack19, -22, 5, 8), wob(t, T.sack19, -10, 4, 8)],
+    leg: { L: 98 + 12 * sq, R: 82 - 12 * sq },
+    hand: { L: [x - 105, y + 110 - 20 * sq], R: [x + 115, y + 100 - 25 * sq] },
+    bend: { L: 1, R: -1 },
+  };
+  drawLayer(g, cam, q => drawPuppet(q, 'de', dePose));
+
+  // Debt sacks & Versailles slip drop in!
+  if (t > T.slip19) {
+    const u = EASE.o(clamp((t - T.slip19) / 0.35, 0, 1));
+    const sy = lerp(-260, 1130, u) + wob(t, T.stamp19, 8, 6, 9);
+    drawTreatySlip(g, 360, sy, lerp(-12, -3, u), t >= T.stamp19, t - T.stamp19);
+    if (t > T.slip19 + 0.35 && t < T.slip19 + 0.55) ticks(g, t, T.slip19 + 0.35, [360, 1130], 0.9);
+  }
+  if (t > T.sack19 - 0.35) {
+    const u1 = EASE.i(clamp((t - (T.sack19 - 0.35)) / 0.35, 0, 1));
+    const u2 = EASE.i(clamp((t - (T.sack19 - 0.15)) / 0.35, 0, 1));
+    drawDebtSack(g, 710, lerp(-220, 1130, u1) + wob(t, T.sack19, 8, 6, 9), -5, 'MARK');
+    if (u2 > 0) drawDebtSack(g, 785, lerp(-240, 1020, u2) + wob(t, T.sack19 + 0.2, 8, 6, 9), 9, 'UTANG');
+    ticks(g, t, T.sack19, [710, 1130], 1.0);
+    flecks(g, tq, T.sack19, [710, 1130], [C.paper, C.au, C.dePatch], 12, 0.9);
+  }
+
+  // Opening hook badge (0.2..5.5s) then Versailles year tag (6.3..16.5s)
+  if (t < 5.6) {
+    yearTag(g, t, 0.35, 88, 170, '1918–1919', 'Akar Perang Dunia 2', 'y18');
+  } else {
+    yearTag(g, t, 6.2, 88, 170, '1919', 'Kekalahan Perang Dunia 1', 'y19', [9.3, 'Perjanjian Versailles']);
+  }
+  if (t > 12.6 && t < 16.3) {
+    bubble(g, 'berat', 'BERAT!', 730, 560, [x + 40, y - 40], popIn(tq, 12.6), false);
+  }
+  vignette(g, 0.22);
+}
+
+// ================================================================ PANEL 2 · 1929 EKONOMI ROBOH (narrow right)
+function scene1929(t) {
+  const g = ctx, tq = twos(t);
+  const s1 = shake(t, T.crash, 16), s2 = shake(t, T.tear29, 10);
+  const cam = { z: K(t, [[17.0, 1.0], [20.0, 1.04], [24.8, 1.07]]), f: [540, 960], sx: s1[0] + s2[0], sy: s1[1] + s2[1], sr: s1[2] + s2[2] };
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#E6D9BA'; g.fillRect(0, 0, W, H);
+  g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.5; g.drawImage(paperTex, 0, 0, W, H); g.restore();
+
+  applyCam(g, cam);
+  // Paper factory silhouette & stock board behind civilian
+  const board = new Path2D(); board.rect(200, 380, 680, 480);
+  g.save(); g.shadowColor = 'rgba(30,20,10,.35)'; g.shadowBlur = 12; g.shadowOffsetX = 6; g.shadowOffsetY = 9;
+  cardStroke(g, board, '#FBF6EA', 8); g.restore();
+  g.strokeStyle = C.ink; g.lineWidth = 3; g.stroke(board);
+  // Grid lines on board
+  g.strokeStyle = 'rgba(43,34,25,.18)'; g.lineWidth = 1.5;
+  for (let gx = 280; gx < 840; gx += 80) { g.beginPath(); g.moveTo(gx, 410); g.lineTo(gx, 830); g.stroke(); }
+  for (let gy = 450; gy < 820; gy += 70) { g.beginPath(); g.moveTo(230, gy); g.lineTo(850, gy); g.stroke(); }
+
+  // Stock chart paper strip: climbs up then SNAPS & CRASHES down at T.crash!
+  const crashU = EASE.i(clamp((t - T.crash) / 0.45, 0, 1));
+  g.save(); g.strokeStyle = C.red; g.lineWidth = 10; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(240, 740); g.lineTo(350, 670); g.lineTo(460, 560); g.lineTo(540, 470);
+  if (crashU <= 0) {
+    g.lineTo(660, 440);
+  } else {
+    g.lineTo(lerp(620, 650, crashU), lerp(450, 790, crashU));
+    g.lineTo(lerp(660, 780, crashU), lerp(440, 845, crashU));
+  }
+  g.stroke(); g.restore();
+  if (t >= T.crash && t < T.crash + 0.6) {
+    ticks(g, t, T.crash, [650, 790], 1.1);
+    flecks(g, tq, T.crash, [650, 790], [C.red, C.paper, '#8E969E'], 16, 1.0);
+  }
+
+  // Cobble street floor strip
+  const floor = new Path2D(); floor.rect(140, 1220, 800, 220);
+  cardStroke(g, floor, '#B9A27E', 6);
+
+  // Civilian worker puppet (`civ`) reacting to crash
+  const cx = 530 + wob(t, T.crash, -10, 6, 9);
+  const cy = 980 + wob(t, T.crash, 16, 5, 8);
+  const head = t < T.crash + 0.15 ? 'smile' : t < 21.5 ? 'scared' : 'sad';
+  const pop = 1 + wob(t, T.crash + 0.15, 0.1, 3, 9) + wob(t, 21.5, 0.08, 3, 9);
+  const civPose = {
+    at: [cx, cy], rot: K(t, [[17.0, 0], [T.crash, -4], [21.5, 6]]), head,
+    headRot: K(t, [[17.0, 0], [T.crash, -6], [22.0, 10]]), pop,
+    hat: [0, wob(t, T.crash, -26, 5, 8), wob(t, T.crash, 12, 4, 8)],
+    leg: { L: 96, R: 84 },
+    hand: {
+      L: t < T.crash ? [cx - 95, cy + 120] : [cx - 125, cy - 25 + 12 * Math.sin(t * 4)],
+      R: t < T.crash ? [cx + 95, cy + 120] : [cx + 125, cy - 30 + 12 * Math.cos(t * 4)],
+    },
+    bend: { L: 1, R: -1 },
+  };
+  drawLayer(g, cam, q => drawPuppet(q, 'civ', civPose));
+
+  // Falling worthless Mark banknotes after crash
+  if (t > T.coins) {
+    const r = rng(29);
+    for (let i = 0; i < 14; i++) {
+      const tStart = T.coins + r() * 2.2, dt = t - tStart;
+      if (dt < 0) continue;
+      const bx = 260 + r() * 540 + Math.sin(dt * 3 + i) * 35;
+      const by = 420 + dt * (170 + r() * 90);
+      if (by > 1360) continue;
+      g.save(); g.translate(bx, by); g.rotate(Math.sin(dt * 4 + i) * 0.6);
+      g.fillStyle = '#D5DFC8'; g.strokeStyle = C.ink; g.lineWidth = 1.5;
+      g.fillRect(-26, -13, 52, 26); g.strokeRect(-26, -13, 52, 26);
+      g.restore();
+    }
+  }
+
+  if (t > 20.4 && t < 24.4) {
+    bubble(g, 'roboh', 'ROBOH!', 680, 620, [cx + 25, cy - 35], popIn(tq, 20.4), true);
+  }
+  yearTag(g, t, 17.1, 210, 190, '1929', 'Krisis Ekonomi Global', 'y29', [19.65, 'Pasar Saham Runtuh']);
+  vignette(g, 0.24);
+}
+
+// ================================================================ PANEL 3 · 1933 AMARAH & VERSAILLES DIROBEK (25.3–35.5 s)
+function scene1933(t) {
+  const g = ctx, tq = twos(t);
+  const s1 = shake(t, T.rip33, 20, 14, 9);
+  const cam = { z: K(t, [[25.3, 1.0], [32.0, 1.07], [33.4, 1.02], [35.5, 1.05]]), f: [540, 960], sx: s1[0], sy: s1[1], sr: s1[2] };
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#EBDDC0'; g.fillRect(0, 0, W, H);
+  g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.52; g.drawImage(paperTex, 0, 0, W, H); g.restore();
+  applyCam(g, cam);
+
+  // Subtle radial comic action burst behind 1933 turn
+  if (t > T.tag33) {
+    const aBurst = clamp((t - T.tag33) / 0.6, 0, 0.14);
+    g.save(); g.translate(540, 920); g.fillStyle = `rgba(200,70,58,${aBurst})`;
+    for (let i = 0; i < 18; i++) {
+      g.rotate(Math.PI * 2 / 18); g.beginPath(); g.moveTo(0, 0); g.lineTo(900, -45); g.lineTo(900, 45); g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+
+  // Left: Angry civilian (`civ`) pushing power forward
+  const civX = 285, civY = 1040 + hop(t, 26.2, 26.6, 28);
+  const civPose = {
+    at: [civX, civY], rot: K(t, [[25.3, -4], [27.5, 8], [32.0, 4]]), head: 'angry',
+    headRot: -4, pop: 1 + wob(t, 26.2, 0.08, 3, 9),
+    hat: [0, wob(t, 26.2, -10, 5, 8), 0], leg: { L: 102, R: 78 },
+    hand: { L: [civX - 75, civY + 125], R: [civX + 125, civY + 20] },
+    bend: { L: 1, R: -1 },
+  };
+  drawLayer(g, cam, q => drawPuppet(q, 'civ', civPose));
+
+  // Steam puffs of anger over civilian
+  [[25.6, -45, -180], [26.3, 30, -210], [27.2, -20, -230]].forEach(([t0, dx, dy]) => {
+    const u = tq - t0; if (u < 0 || u > 1.2) return;
+    const k = u < 0.18 ? EASE.el(u / 0.18) : Math.max(0, 1 - (u - 0.65) / 0.45);
+    steamPuff(g, civX + dx, civY + dy - u * 35, k);
+  });
+
+  // Right: Germany military puppet (`de`) seizing power & RIPPING Versailles treaty in two!
+  const deX = K(t, [[25.3, 820], [28.0, 720, 'back'], [T.rip33, 700]]);
+  const deY = 980 + hop(t, 27.6, 28.0, 36) + wob(t, T.rip33, 12, 6, 9);
+  const ripU = EASE.o(clamp((t - T.rip33) / 0.35, 0, 1));
+  const dePose = {
+    at: [deX, deY],
+    rot: K(t, [[25.3, 0], [31.5, -6], [T.grab33, 5], [T.rip33, -12, 'el']]),
+    head: t < 29.0 ? 'smug' : t < T.rip33 ? 'fierce' : 'angry',
+    headRot: K(t, [[29.0, 0], [T.rip33, -8]]),
+    pop: 1 + wob(t, 29.0, 0.09, 3, 9) + wob(t, T.rip33, 0.11, 3, 9),
+    hat: [0, wob(t, T.rip33, -24, 5, 8), wob(t, T.rip33, 10, 4, 8)],
+    leg: { L: 100, R: 76 },
+    hand: {
+      L: t < T.grab33 ? [deX - 95, deY + 120] : [deX - 135 - 70 * ripU, deY + 20 - 60 * ripU],
+      R: t < T.grab33 ? [deX + 95, deY + 120] : [deX + 125 + 75 * ripU, deY + 15 - 55 * ripU],
+    },
+    bend: { L: -1, R: 1 },
+  };
+
+  // Treaty slip held between his hands, then torn into two jagged halves flying apart!
+  if (t < T.rip33) {
+    drawTreatySlip(g, deX - 10, deY + 25, -4 + 3 * Math.sin(t * 8) * (t > T.grab33 ? 1 : 0), true, 5);
+  } else {
+    const fly = clamp((t - T.rip33) / 0.9, 0, 1);
+    const leftHalfX = deX - 65 - 170 * EASE.o(fly), rightHalfX = deX + 65 + 170 * EASE.o(fly);
+    const halfY = deY + 25 + 320 * fly * fly - 60 * Math.sin(Math.PI * fly);
+    g.save();
+    // Left torn half
+    g.save(); g.translate(leftHalfX, halfY); g.rotate((-24 * fly) * D2R);
+    g.fillStyle = '#FBF6EA'; g.strokeStyle = C.ink; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(-110, -80); g.lineTo(0, -80); g.lineTo(-14, -30); g.lineTo(12, 20); g.lineTo(-10, 80); g.lineTo(-110, 80); g.closePath();
+    g.fill(); g.stroke();
+    g.fillStyle = C.ink; g.font = '22px OldStdB'; g.fillText('VERSA', -90, -25);
+    g.restore();
+    // Right torn half
+    g.save(); g.translate(rightHalfX, halfY); g.rotate((28 * fly) * D2R);
+    g.fillStyle = '#FBF6EA'; g.strokeStyle = C.ink; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, -80); g.lineTo(110, -80); g.lineTo(110, 80); g.lineTo(-10, 80); g.lineTo(12, 20); g.lineTo(-14, -30); g.closePath();
+    g.fill(); g.stroke();
+    g.fillStyle = C.red; g.font = '22px OldStdB'; g.fillText('ILLES', 12, -25);
+    g.restore();
+    g.restore();
+    ticks(g, t, T.rip33, [deX, deY + 20], 1.2);
+    flecks(g, tq, T.rip33, [deX, deY + 20], [C.paper, '#FBF6EA', C.red], 20, 1.15);
+  }
+
+  drawLayer(g, cam, q => drawPuppet(q, 'de', dePose));
+
+  if (t > 32.8 && t < 35.3) {
+    bubble(g, 'balas', 'BALAS!', 700, 560, [deX - 10, deY - 40], popIn(tq, 32.8), true);
+  }
+  yearTag(g, t, 28.8, 88, 170, '1933', 'Berkuasa & Membalas Dendam', 'y33');
+  vignette(g, 0.22);
+}
+
+// ================================================================ PANEL 4 · 1936–1938 EKSPANSI & PENONTON (36.2–48.0 s)
+function drawTeacup(g, x, y, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot * D2R);
+  g.shadowColor = 'rgba(30,20,10,.35)'; g.shadowBlur = 5; g.shadowOffsetX = 3; g.shadowOffsetY = 5;
+  const saucer = new Path2D(); saucer.ellipse(0, 14, 34, 9, 0, 0, Math.PI * 2); cardStroke(g, saucer, '#FBF6EA', 4);
+  const cup = new Path2D(); cup.moveTo(-22, -16); cup.lineTo(22, -16); cup.quadraticCurveTo(20, 12, 0, 14); cup.quadraticCurveTo(-20, 12, -22, -16); cup.closePath();
+  cardStroke(g, cup, '#FBF6EA', 4);
+  g.shadowColor = 'transparent'; g.strokeStyle = C.ink; g.lineWidth = 2; g.stroke(cup); g.stroke(saucer);
+  g.restore();
+}
+
+function scene1938(t) {
+  const g = ctx, tq = twos(t);
+  const s1 = shake(t, T.rhSlap, 9), s2 = shake(t, T.auSlap, 11), s3 = shake(t, T.sdSlap, 12);
+  const cam = {
+    z: K(t, [[36.2, 1.15], [T.panWatch0, 1.15], [T.panWatch1, 0.98, 'io'], [48.0, 1.0]]),
+    f: K(t, [[36.2, [580, 910]], [T.panWatch0, [580, 910]], [T.panWatch1, [480, 910], 'io'], [48.0, [490, 915]]]),
+    sx: s1[0] + s2[0] + s3[0], sy: s1[1] + s2[1] + s3[1], sr: s1[2] + s2[2] + s3[2],
+  };
+  applyCam(g, cam);
+  g.drawImage(MAP36, 0, 0, W, H);
+
+  // 1) Rhineland 1936 cut & slap
+  if (t > T.rhCut && t < T.rhSlap) {
+    const cu = clamp((tq - T.rhCut) / (T.rhSlap - T.rhCut - 0.1), 0, 1);
+    drawCutLine(g, RH_LINE, clamp((t - T.rhCut) / 0.25, 0, 1), cu);
+    const sp = alongLine(RH_LINE, cu);
+    scissors(g, sp.p[0], sp.p[1], sp.a, 0.25 + 0.25 * Math.sin(t * 16));
+  }
+  if (t >= T.rhSlap - 0.35) {
+    const u = clamp((t - (T.rhSlap - 0.35)) / 0.35, 0, 1);
+    const h = 1 - EASE.i(u);
+    const c = [lerp(PATCH.rhineland.center[0] + 60, PATCH.rhineland.center[0], u), lerp(PATCH.rhineland.center[1] - 180, PATCH.rhineland.center[1], u)];
+    drawPatch(g, PATCH.rhineland, { c, h, z: cam.z });
+    ticks(g, t, T.rhSlap, PATCH.rhineland.center, 0.7);
+  }
+
+  // 2) Austria 1938 slap
+  if (t >= T.auSlap - 0.4) {
+    const u = clamp((t - (T.auSlap - 0.4)) / 0.4, 0, 1);
+    const h = 1 - EASE.i(u);
+    const c = [lerp(PATCH.austria.center[0] - 40, PATCH.austria.center[0], u), lerp(PATCH.austria.center[1] - 220, PATCH.austria.center[1], u)];
+    drawPatch(g, PATCH.austria, { c, h, z: cam.z });
+    ticks(g, t, T.auSlap, PATCH.austria.center, 0.85);
+    flecks(g, tq, T.auSlap, PATCH.austria.center, [C.paper, C.dePatch, C.au], 10, 0.7);
+  }
+
+  // 3) Sudetenland 1938 cut & slap
+  if (t > T.sdCut && t < T.sdSlap) {
+    const cu = clamp((tq - T.sdCut) / (T.sdSlap - T.sdCut - 0.1), 0, 1);
+    drawCutLine(g, SD_LINE, clamp((t - T.sdCut) / 0.25, 0, 1), cu);
+    const sp = alongLine(SD_LINE, cu);
+    scissors(g, sp.p[0], sp.p[1], sp.a, 0.25 + 0.25 * Math.sin(t * 16));
+  }
+  if (t >= T.sdSlap - 0.35) {
+    const u = clamp((t - (T.sdSlap - 0.35)) / 0.35, 0, 1);
+    const h = 1 - EASE.i(u);
+    const c = [lerp(PATCH.sudeten.center[0] + 40, PATCH.sudeten.center[0], u), lerp(PATCH.sudeten.center[1] - 190, PATCH.sudeten.center[1], u)];
+    drawPatch(g, PATCH.sudeten, { c, h, z: cam.z });
+    ticks(g, t, T.sdSlap, PATCH.sudeten.center, 0.8);
+    flecks(g, tq, T.sdSlap, PATCH.sudeten.center, [C.paper, C.dePatch, C.cz], 10, 0.7);
+  }
+
+  // Germany puppet standing tall in central Germany, reaching out smugly
+  const dx = 560, dy = 740 + wob(t, T.rhSlap, 5, 5, 8) + wob(t, T.auSlap, 5, 5, 8) + wob(t, T.sdSlap, 5, 5, 8);
+  const reachTarget = t < T.auSlap ? PATCH.rhineland.center : t < T.sdSlap ? PATCH.austria.center : PATCH.sudeten.center;
+  const dePose = {
+    at: [dx, dy], s: 0.36, rot: K(t, [[36.2, -3], [T.auSlap, 6], [T.sdSlap, 10]]),
+    head: 'smug', headRot: -3, pop: 1 + wob(t, T.auSlap, 0.07, 3, 9),
+    hat: [0, 0, 0], leg: { L: 96, R: 82 },
+    hand: {
+      L: [lerp(dx - 80, reachTarget[0], 0.55), lerp(dy + 90, reachTarget[1], 0.55)],
+      R: [dx + 95, dy + 85],
+    },
+    bend: { L: 1, R: -1 },
+  };
+  drawLayer(g, cam, q => drawPuppet(q, 'de', dePose));
+
+  // Western/World Diplomat (`uk`) watching from France/Britain on the left, holding teacup, doing NOTHING
+  const ux = 215, uy = 850;
+  const ukHead = t < T.auSlap ? 'calm' : t < T.panWatch0 ? 'worried' : 'shock';
+  const ukPose = {
+    at: [ux, uy], s: 0.35, rot: K(t, [[36.2, 0], [T.panWatch0, -4]]),
+    head: ukHead, headRot: K(t, [[36.2, 4], [T.panWatch0, 8]]),
+    pop: 1 + wob(t, T.panWatch0, 0.08, 3, 9),
+    hat: [0, wob(t, T.sdSlap, -10, 5, 8), 0], leg: { L: 96, R: 84 },
+    hand: { L: [ux - 70, uy + 100], R: [ux + 95, uy + 40] },
+    bend: { L: 1, R: -1 },
+  };
+  drawLayer(g, cam, q => {
+    const res = drawPuppet(q, 'uk', ukPose);
+    drawTeacup(q, res.hand.R[0] + 10, res.hand.R[1] - 8, -4);
+  });
+
+  if (t > 45.1 && t < 47.9) {
+    bubble(g, 'hmm', 'HMM...', 245, 560, [ux + 12, uy - 25], popIn(tq, 45.1), false);
+  }
+  // Dynamic year tag per annexation
+  if (t < 39.6) yearTag(g, t, 37.3, 88, 170, '1936', 'Rhineland', 'y36');
+  else if (t < 42.1) yearTag(g, t, 39.7, 88, 170, '1938', 'Austria 1938', 'y38a');
+  else yearTag(g, t, 42.2, 88, 170, '1938', 'Sudetenland & Pembiaran', 'y38b');
+  vignette(g, 0.22);
+}
+
+// ================================================================ PANEL 5 · 1 SEPTEMBER 1939 (DARK, SERIOUS, NO JOKES)
+function bigDarkHand(g, x, y, k) {
+  g.save(); g.translate(x, y); g.scale(k, k);
+  g.shadowColor = 'rgba(8,10,16,.6)'; g.shadowBlur = 28; g.shadowOffsetX = 14; g.shadowOffsetY = 22;
+  const p = new Path2D();
+  p.moveTo(-125, -720); p.lineTo(125, -720); p.lineTo(125, -130);
+  [[95, 110], [36, 136], [-22, 132], [-80, 102]].forEach(([fx, fy]) => {
+    p.lineTo(fx + 24, -50); p.quadraticCurveTo(fx + 26, fy, fx, fy); p.quadraticCurveTo(fx - 26, fy, fx - 24, -50);
+  });
+  p.lineTo(-125, -35); p.quadraticCurveTo(-210, -18, -220, 52); p.quadraticCurveTo(-195, 70, -160, 26);
+  p.lineTo(-125, -130); p.closePath();
+  g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#CFC5AE'; g.stroke(p);
+  g.fillStyle = '#3C424B'; g.fill(p);
+  g.shadowColor = 'transparent';
+  const cuff = new Path2D(); cuff.rect(-138, -270, 276, 52); g.fillStyle = '#2E333B'; g.fill(cuff);
+  g.restore();
+}
+
+function scene1939(t) {
+  const g = ctx, tq = twos(t);
+  const s1 = shake(t, T.press39, 14, 10, 8), s2 = shake(t, T.stamp39, 10, 12, 9);
+  g.setTransform(1, 0, 0, 1, s1[0] + s2[0], s1[1] + s2[1]);
+  g.drawImage(MAP39Z, 0, 0, W, H);
+
+  // Poland patch (heavy dark grey) lowered onto Poland, corner curls up ("won't lie flat")
+  const Z39 = 2.15, PL_C = PATCH.poland.center;
+  g.save(); g.translate(540, 820); g.scale(Z39, Z39); g.translate(-PL_C[0], -PL_C[1]);
+  const down = K(tq, [[T.hand39, -460], [T.press39 - 0.08, 0, 'io'], [T.press39, 0]]);
+  const lift = K(tq, [[T.press39 + 0.5, 0], [T.press39 + 1.25, -520, 'i']]);
+  if (tq < T.press39) {
+    drawPatch(g, PATCH.poland, { c: [PL_C[0], PL_C[1] + down / Z39 * 0.65], h: lerp(0, 1, -down / 460), z: Z39 });
+  } else {
+    const th = K(tq, [[T.curl39, 0], [T.curl39 + 0.75, 118, 'o']]) + wob(tq, T.curl39 + 0.75, 5, 2, 3);
+    drawFolded(g, PATCH.foldPoland, th, { c: PL_C, z: Z39 });
+  }
+  g.restore();
+
+  // Faceless dark paper hand descends & presses
+  const hy = tq < T.press39 ? 820 + down : 820 + lift;
+  if (tq > T.hand39 && tq < T.press39 + 1.25) bigDarkHand(g, 540, hy, 0.92);
+
+  // Stark red ink INVASI stamp (serious, no comic pop!)
+  if (t >= T.stamp39) {
+    const k = 1 + 0.12 * Math.max(0, 1 - (t - T.stamp39) / 0.12);
+    g.save(); g.translate(550, 950); g.rotate(-11 * D2R); g.scale(k, k);
+    g.strokeStyle = '#A82822'; g.lineWidth = 7; g.strokeRect(-180, -64, 360, 128);
+    g.fillStyle = '#A82822'; g.font = '82px Lilita'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('INVASI', 0, 4);
+    noteText(g, 'invasi', 'INVASI', -180, -64, 180, 64);
+    g.restore();
+  }
+
+  // Cold desaturated dark lamp overlay (serious historical register)
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ACB5C2'; g.fillRect(0, 0, W, H); g.restore();
+  const v = g.createRadialGradient(540, 780, 160, 540, 820, 620);
+  v.addColorStop(0, 'rgba(255,248,230,0)'); v.addColorStop(1, 'rgba(8,11,18,.68)');
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+
+  yearTag(g, t, 48.5, 200, 190, '1 SEPT 1939', 'Perang Dunia 2 Resmi Dimulai', 'y39');
+}
+
+// ================================================================ PANEL 6 · SIGNATURE SHOT: RANTAI LUKA (56.2–64.9 s)
+function pinFlag(g, x, y, label, k) {
+  if (k <= 0) return;
+  g.save(); g.translate(x, y); g.scale(k, k);
+  g.shadowColor = 'rgba(30,20,10,.42)'; g.shadowBlur = 8; g.shadowOffsetX = 4; g.shadowOffsetY = 6;
+  g.strokeStyle = '#8E969E'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -140); g.stroke();
+  g.font = '34px FellSC'; const w = [...label].reduce((a, ch) => a + g.measureText(ch).width + 2, -2) + 46;
+  const f = new Path2D(); f.moveTo(0, -140); f.lineTo(w, -140); f.lineTo(w - 16, -114); f.lineTo(w, -88); f.lineTo(0, -88); f.closePath();
+  cardStroke(g, f, '#FBF6EA', 5); g.shadowColor = 'transparent';
+  g.strokeStyle = C.ink; g.lineWidth = 2.2; g.stroke(f);
+  g.fillStyle = C.ink; g.textBaseline = 'middle'; g.textAlign = 'left';
+  fillMixed(g, label, 18, -113, '32px FellSC');
+  noteText(g, 'pin39', label, 0, -140, w, -88);
+  brass(g, 0, -140, 10); g.restore();
+}
+
+function sceneRantai(t) {
+  const g = ctx;
+  const k = EASE.io(clamp((t - T.tilt0) / (T.tilt1 - T.tilt0), 0, 1));
+  const SY = 1 - 0.56 * k, YP = 880;
+  const s1 = shake(t, T.pin39, 9, 14, 11);
+  const cam = {
+    z: K(t, [[56.2, 1.0], [T.tilt1, 1.38, 'io'], [64.9, 1.44, 'lin']]),
+    f: K(t, [[56.2, [540, 900]], [T.tilt1, [540, 790], 'io'], [64.9, [540, 785], 'lin']]),
+    sx: s1[0], sy: s1[1], sr: s1[2],
+  };
+
+  // Wooden desk shows behind tilted map
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = tablePat; g.fillRect(0, 0, W, H);
+
+  applyCam(g, cam);
+  g.save(); g.translate(0, YP); g.scale(1, SY); g.translate(0, -YP);
+  g.shadowColor = 'rgba(20,12,4,.48)'; g.shadowBlur = 24; g.shadowOffsetY = 16;
+  g.drawImage(MAPTALL, TALL.x0, TALL.y0);
+  g.restore();
+
+  // Four physical paper chain-cards stacked above the map in 2.5D tabletop projection
+  const cards = [
+    { t0: T.lit1, yr: '1919', txt: 'VERSAILLES', col: '#9EA5AE', x: 540, y: 1020 },
+    { t0: T.lit2, yr: '1929', txt: 'KEMISKINAN', col: '#D6B067', x: 525, y: 895 },
+    { t0: T.lit3, yr: '1936–38', txt: 'EKSPANSI', col: '#7A8390', x: 555, y: 770 },
+    { t0: T.lit4, yr: '1939', txt: 'PERANG DUNIA 2', col: '#C8463A', x: 540, y: 645 },
+  ];
+
+  // Brass chain links connecting the layers vertically
+  g.save(); g.strokeStyle = C.brass; g.lineWidth = 6;
+  for (let i = 0; i < cards.length - 1; i++) {
+    const a = cards[i], b = cards[i + 1];
+    g.beginPath(); g.moveTo(a.x, a.y - 26); g.lineTo(b.x, b.y + 26); g.stroke();
+  }
+  g.restore();
+
+  cards.forEach((cd, i) => {
+    const lit = t >= cd.t0 ? 1 + 0.08 * Math.exp(-(t - cd.t0) * 5) * Math.sin(Math.PI * clamp((t - cd.t0) / 0.4, 0, 1)) : 1;
+    const isLit = t >= cd.t0;
+    const w = 440, h = 76;
+    g.save(); g.translate(cd.x, cd.y); g.scale(lit, lit);
+    // Paper thickness edge
+    g.fillStyle = '#3E362D'; g.fillRect(-w / 2, -h / 2 + 10, w, h);
+    g.shadowColor = 'rgba(20,12,4,.42)'; g.shadowBlur = 12; g.shadowOffsetX = 6; g.shadowOffsetY = 9;
+    const box = new Path2D(); box.rect(-w / 2, -h / 2, w, h);
+    cardStroke(g, box, isLit ? cd.col : '#D9CFBA', 7);
+    g.shadowColor = 'transparent';
+    g.strokeStyle = C.ink; g.lineWidth = 2.5; g.stroke(box);
+    brass(g, -w / 2 + 24, 0, 8); brass(g, w / 2 - 24, 0, 8);
+    g.fillStyle = (isLit && i === 3) ? '#FBF6EA' : C.ink;
+    g.textBaseline = 'middle'; g.textAlign = 'center';
+    const fullStr = `${cd.yr} · ${cd.txt}`;
+    fillMixed(g, fullStr, 0, 2, '28px Lilita', 'center');
+    noteText(g, `chain-${i}`, fullStr, -w / 2, -h / 2, w / 2, h / 2);
+    g.restore();
+  });
+
+  // Drop pin on Europe 1939!
+  if (t >= T.pin39 - 0.35) {
+    const u = EASE.i(clamp((t - (T.pin39 - 0.35)) / 0.35, 0, 1));
+    pinFlag(g, 540, lerp(120, 608, u), 'eropa 1939', 1.0);
+    ticks(g, t, T.pin39, [540, 608], 0.5);
+  }
+
+  yearTag(g, t, 56.3, 88, 170, '1919–1939', 'Rantai Sebab-Akibat', 'yrantai');
+  vignette(g, 0.22);
+}
+
+// ================================================================ PANEL 0 (Bottom-Left Printed Atlas Legend)
+function sceneAtlasLegend() {
+  const g = ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#EFE5CE'; g.fillRect(0, 0, 1900, 1440);
+  g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.28; g.drawImage(paperTex, 0, 0, 1900, 1440); g.restore();
+  g.strokeStyle = C.ink; g.lineWidth = 6; g.strokeRect(36, 36, 1828, 1368);
+  g.lineWidth = 2; g.strokeRect(52, 52, 1796, 1336);
+  g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '86px FellSC'; spaced(g, 'atlas kronologi eropa', 950, 320, 8);
+  g.font = '76px OldStdB'; g.fillText('1919 – 1939', 950, 480);
+  g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(420, 570); g.lineTo(1480, 570); g.stroke();
+  const items = [
+    ['1919', 'Perjanjian Versailles', C.dePatch],
+    ['1929', 'Krisis Saham & Kemiskinan', C.au],
+    ['1933', 'Balas Dendam Dimulai', C.red],
+    ['1936–38', 'Pencaplokan Tanpa Dicegat', C.de],
+    ['1939', 'Invasi Polandia', C.deDark],
+  ];
+  items.forEach(([yr, lbl, col], i) => {
+    const yy = 690 + i * 125;
+    g.fillStyle = col; g.fillRect(460, yy - 28, 60, 56);
+    g.strokeStyle = C.ink; g.lineWidth = 3; g.strokeRect(460, yy - 28, 60, 56);
+    g.fillStyle = C.ink; g.textAlign = 'left';
+    fillMixed(g, `${yr}  —  ${lbl}`, 555, yy + 3, '48px Fell', 'left');
+  });
+}
+
+// ================================================================ PANEL 7 · ENIGMAPEDIA TITLE CARD (65.35–70.61 s)
+function sceneTitle(t) {
+  const g = ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#E8DEC6'; g.fillRect(0, 0, 1080, 1440);
+  g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.35; g.drawImage(paperTex, 0, 0, 1080, 1440); g.restore();
+  const u = clamp((t - T.title) / 0.22, 0, 1); if (u <= 0) return;
+  const s1 = shake(t, T.title + 0.22, 10, 14, 12);
+  g.save();
+  g.translate(540 + s1[0], 720 + s1[1] + lerp(-850, 0, EASE.i(u)));
+  g.rotate(lerp(-9, -1.5, u) * D2R);
+  g.shadowColor = 'rgba(30,20,10,.45)'; g.shadowBlur = 20; g.shadowOffsetX = 10; g.shadowOffsetY = 14;
+  g.fillStyle = '#F6EEDB'; g.fillRect(-430, -560, 860, 1120); g.shadowColor = 'transparent';
+  g.strokeStyle = C.ink; g.lineWidth = 5; g.strokeRect(-408, -538, 816, 1076);
+  g.lineWidth = 2; g.strokeRect(-396, -526, 792, 1052);
+
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = C.ink; g.font = '74px FellSC'; g.fillText('kenapa perang', 0, -370);
+  fillMixed(g, 'dunia 2 terjadi?', 0, -275, '74px FellSC', 'center');
+  noteText(g, 'title-main', 'Kenapa Perang Dunia 2 Terjadi?', -360, -420, 360, -220);
+
+  // 4 mini paper layers icon
+  [[C.dePatch, 0], [C.au, 1], [C.de, 2], [C.red, 3]].forEach(([col, i]) => {
+    g.fillStyle = C.paper; g.fillRect(-165 + i * 10, -70 - i * 24, 310, 50);
+    g.fillStyle = col; g.fillRect(-157 + i * 10, -64 - i * 24, 294, 38);
+  });
+
+  g.fillStyle = '#5A4A3A'; fillMixed(g, '1919 – 1939', 0, 55, '58px OldStdB', 'center');
+  noteText(g, 'title-yr', '1919 – 1939', -200, 15, 200, 95);
+
+  g.strokeStyle = 'rgba(43,34,25,.75)'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(-320, 145); g.lineTo(320, 145); g.stroke();
+
+  g.fillStyle = C.red; g.font = '104px Lilita'; g.fillText('ENIGMAPEDIA', 0, 260);
+  noteText(g, 'brand', 'ENIGMAPEDIA', -360, 195, 360, 325);
+
+  g.fillStyle = '#5A4A3A'; g.font = 'italic 42px FellIt'; g.fillText('Comic History Cartoon', 0, 375);
+  noteText(g, 'style-name', 'Comic History Cartoon', -280, 340, 280, 410, true);
+  g.restore();
+  flecks(g, t, T.title + 0.22, [540, 720], [C.paper, C.red, C.au, C.dePatch], 14, 1.3);
+}
+
+// ================================================================ THE COMIC PAGE & PAGE CAMERA (3040 x 5400, 9:16!)
+const PANELS = [
+  { id: 'p1', x: 0, y: 0, w: 1080, h: 1920, sx: 0, scene: scene1919, tc: t => Math.min(t, 17.2) },
+  { id: 'p2', x: 1140, y: 120, w: 760, h: 1680, sx: 160, scene: scene1929, tc: t => clamp(t, 16.4, 25.4) },
+  { id: 'p3', x: 1960, y: 0, w: 1080, h: 1920, sx: 0, scene: scene1933, tc: t => clamp(t, 24.8, 36.2) },
+  { id: 'p4', x: 0, y: 1980, w: 1080, h: 1920, sx: 0, scene: scene1938, tc: t => clamp(t, 35.4, 48.5) },
+  { id: 'p5', x: 1140, y: 2100, w: 760, h: 1680, sx: 160, scene: scene1939, tc: t => clamp(t, 47.9, 56.3) },
+  { id: 'p6', x: 1960, y: 1980, w: 1080, h: 1920, sx: 0, scene: sceneRantai, tc: t => clamp(t, 55.6, 65.5) },
+  { id: 'p0', x: 0, y: 3960, w: 1900, h: 1440, sx: 0, cw: 1900, ch: 1440, scene: sceneAtlasLegend, tc: t => t },
+  { id: 'p7', x: 1960, y: 3960, w: 1080, h: 1440, sx: 0, cw: 1080, ch: 1440, scene: sceneTitle, tc: t => t },
+];
+const PAGE = { x: -80, y: -80, w: 3200, h: 5560 };
+
+// Narrow panel camera X positions so previous wide panel stays partially visible beside narrow panel
+const P2_CX = 1380; // shows p1 right edge + narrow p2
+const P5_CX = 1380; // shows p4 right edge + narrow dark p5
+
+const PCAM = [
+  [0.0, 1520, 2700, 0.34],
+  [T.pushIn0, 1520, 2700, 0.35, 'lin'],
+  [T.pushIn1, 540, 960, 1.0, 'io'],
+  [T.p2out, 540, 960, 1.0],
+  [T.p2in, P2_CX, 960, 1.0, 'io'],
+  [T.p3out, P2_CX, 960, 1.0],
+  [T.p3in, 2500, 960, 1.0, 'io'],
+  [T.p4out, 2500, 960, 1.0],
+  [T.p4in, 540, 2940, 1.0, 'io'],
+  [T.p5out, 540, 2940, 1.0],
+  [T.p5in, P5_CX, 2940, 1.0, 'io'],
+  [T.p6out, P5_CX, 2940, 1.0],
+  [T.p6in, 2500, 2940, 1.0, 'io'],
+  [T.back0, 2500, 2940, 1.0],
+  [T.back1, 1520, 2700, 0.34, 'io'],
+  [DUR_FULL, 1520, 2700, 0.352, 'lin'],
+];
+
+function pageCam(t) {
+  let i = 1; while (i < PCAM.length - 1 && t > PCAM[i][0]) i++;
+  const a = PCAM[i - 1], b = PCAM[i];
+  const u = EASE[b[4] || 'io'](clamp((t - a[0]) / Math.max(b[0] - a[0], 1e-6), 0, 1));
+  return {
+    cx: lerp(a[1], b[1], u), cy: lerp(a[2], b[2], u),
+    z: Math.exp(lerp(Math.log(a[3]), Math.log(b[3]), u)),
+    moving: a[1] !== b[1] || a[2] !== b[2] ? Math.sin(Math.PI * u) : 0,
+    dir: [b[1] - a[1], b[2] - a[2]],
+  };
+}
+
+const SCN = [];
+function renderFilm(t) {
+  TXT = [];
+  const pc = pageCam(t), g = MAIN;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.shadowColor = 'transparent';
+  const view = { x0: pc.cx - W / 2 / pc.z, y0: pc.cy - H / 2 / pc.z, x1: pc.cx + W / 2 / pc.z, y1: pc.cy + H / 2 / pc.z };
+  const full = PANELS.find(p => Math.abs(pc.z - 1) < 1e-4 && p.w === W && p.h === H && Math.abs(pc.cx - (p.x + W / 2)) < 0.05 && Math.abs(pc.cy - (p.y + H / 2)) < 0.05);
+  const toS = (x, y) => [(x - pc.cx) * pc.z + W / 2, (y - pc.cy) * pc.z + H / 2];
+  const out = [];
+
+  if (!full) {
+    g.fillStyle = tablePat; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W / 2, H / 2); g.scale(pc.z, pc.z); g.translate(-pc.cx, -pc.cy);
+    g.shadowColor = 'rgba(20,12,4,.5)'; g.shadowBlur = 40 * pc.z; g.shadowOffsetX = 18 * pc.z; g.shadowOffsetY = 26 * pc.z;
+    g.fillStyle = pagePat; g.fillRect(PAGE.x, PAGE.y, PAGE.w, PAGE.h); g.restore();
+  }
+
+  let n = 0;
+  for (const p of PANELS) {
+    if (full && p !== full) continue;
+    if (p.x + p.w < view.x0 || p.x > view.x1 || p.y + p.h < view.y0 || p.y > view.y1) continue;
+    const cw = p.cw || W, ch = p.ch || H;
+    if (!SCN[n] || SCN[n].width !== cw || SCN[n].height !== ch) SCN[n] = canvas(cw, ch);
+    const sc = SCN[n++], sg = sc.getContext('2d');
+    sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, cw, ch); sg.shadowColor = 'transparent';
+    ctx = sg; const before = TXT.length; p.scene(p.tc(t)); ctx = MAIN;
+
+    for (let i = before; i < TXT.length; i++) {
+      const e = TXT[i]; if (e.cv !== sc) continue;
+      if (e.x1 < p.sx || e.x0 > p.sx + p.w) continue;
+      const [a0, b0] = toS(p.x + (e.x0 - p.sx), p.y + e.y0), [a1, b1] = toS(p.x + (e.x1 - p.sx), p.y + e.y1);
+      out.push({ id: `${p.id}:${e.id}`, text: e.text, x0: a0, y0: b0, x1: a1, y1: b1, pass: e.pass });
+    }
+    if (full) { g.drawImage(sc, 0, 0); continue; }
+    g.save(); g.translate(W / 2, H / 2); g.scale(pc.z, pc.z); g.translate(-pc.cx, -pc.cy);
+    g.shadowColor = 'rgba(30,18,6,.36)'; g.shadowBlur = 10 * pc.z; g.shadowOffsetX = 5 * pc.z; g.shadowOffsetY = 7 * pc.z;
+    g.fillStyle = C.ink; g.fillRect(p.x - 8, p.y - 8, p.w + 16, p.h + 16); g.shadowColor = 'transparent';
+    g.drawImage(sc, p.sx, 0, p.w, p.h, p.x, p.y, p.w, p.h);
+    g.restore();
+  }
+
+  // Whip speed lines during diagonal transitions
+  const isWhip = (t > T.p3out && t < T.p3in) || (t > T.p4out && t < T.p4in) || (t > T.p6out && t < T.p6in);
+  if (pc.moving > 0.25 && isWhip) {
+    const [dx, dy] = pc.dir, a = Math.atan2(dy, dx), r = rng(Math.floor(t * 24));
+    g.save(); g.translate(W / 2, H / 2); g.rotate(a); g.strokeStyle = 'rgba(43,34,25,.52)'; g.lineCap = 'round';
+    for (let i = 0; i < 24; i++) {
+      const y = (r() - 0.5) * 1800, x = (r() - 0.5) * 1400, l = 160 + r() * 380;
+      g.lineWidth = 2 + r() * 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke();
+    }
+    g.restore();
+  }
+
+  // Dark panel shadow spill onto bright neighbor P4 during 1939
+  const p5 = PANELS[4], dk = clamp((t - (T.p5out + 0.2)) / 0.4, 0, 1) * clamp((T.p6out + 0.15 - t) / 0.35, 0, 1);
+  if (dk > 0 && !full) {
+    const [ex] = toS(p5.x - 8, 0), gr = g.createLinearGradient(ex, 0, ex - 520 * pc.z, 0);
+    gr.addColorStop(0, `rgba(12,15,22,${0.58 * dk})`); gr.addColorStop(1, 'rgba(12,15,22,0)');
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = gr; g.fillRect(ex - 520 * pc.z, 0, 520 * pc.z, H); g.restore();
+  }
+
+  captionBox(t);
+  TXT = out;
+}
+
+// Comic caption box (word-by-word synced highlight in #FFE600 inside safe zone y=1480..1670)
+function captionBox(t) {
+  const c = CUES.find(q => t >= q.s && t < q.dispEnd);
+  if (!c) return;
+  const g = MAIN;
+  const u = EASE.o(clamp((t - c.s) / 0.12, 0, 1));
+  const v = clamp((c.dispEnd - t) / 0.08, 0, 1);
+
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const baseFont = '40px Lilita';
+  const nf = numFont(baseFont);
+  // Split into up to 2 wrapped lines if wider than 780px (respecting left>=86, right<=994)
+  const spaceW = 13;
+  const measureW = wText => {
+    let tw = 0;
+    for (const [tok, isN] of textRuns(wText)) { g.font = isN ? nf : baseFont; tw += g.measureText(tok).width; }
+    return tw;
+  };
+  const lines = [[]];
+  let curW = 0;
+  for (const wObj of c.words) {
+    const ww = measureW(wObj.w);
+    if (lines[lines.length - 1].length > 0 && curW + spaceW + ww > 780) {
+      lines.push([]); curW = 0;
+    }
+    lines[lines.length - 1].push({ ...wObj, width: ww });
+    curW += (lines[lines.length - 1].length > 1 ? spaceW : 0) + ww;
+  }
+
+  const lineWidths = lines.map(ln => ln.reduce((s, x, idx) => s + x.width + (idx ? spaceW : 0), 0));
+  const maxW = Math.max(...lineWidths);
+  const padX = 36, padY = 24, lineH = 54;
+  const boxW = Math.min(890, maxW + padX * 2);
+  const boxH = lines.length * lineH + padY * 2;
+  const bx = W / 2 - boxW / 2;
+  const by = 1650 - boxH + (1 - u) * 14 + (1 - v) * 8;
+
+  g.globalAlpha = Math.min(u, v);
+  g.shadowColor = 'rgba(30,20,10,.38)'; g.shadowBlur = 10; g.shadowOffsetX = 4; g.shadowOffsetY = 6;
+  g.fillStyle = C.caption; g.fillRect(bx, by, boxW, boxH); g.shadowColor = 'transparent';
+  g.strokeStyle = C.ink; g.lineWidth = 3.5; g.strokeRect(bx + 1.5, by + 1.5, boxW - 3, boxH - 3);
+
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  lines.forEach((ln, li) => {
+    const lw = lineWidths[li];
+    let wx = W / 2 - lw / 2;
+    const wy = by + padY + li * lineH + lineH / 2;
+    ln.forEach(wObj => {
+      const active = t >= wObj.s && t <= wObj.e + 0.08;
+      if (active) {
+        g.fillStyle = C.gold;
+        g.fillRect(wx - 6, wy - 24, wObj.width + 12, 48);
+        g.strokeStyle = C.ink; g.lineWidth = 2; g.strokeRect(wx - 6, wy - 24, wObj.width + 12, 48);
+      }
+      g.fillStyle = active ? C.red : C.ink;
+      fillMixed(g, wObj.w, wx, wy + 2, baseFont, 'left');
+      wx += wObj.width + spaceW;
+    });
+  });
+  g.restore();
+}
+
+window.TEXTS = t => {
+  renderFilm(t + FROM);
+  return TXT.filter(x => x.x1 > 0 && x.x0 < W && x.y1 > 0 && x.y0 < H);
+};
+
+// ---------------------------------------------------------------- sound events -> events.json
+function buildEvents() {
+  const ev = [], pan = x => clamp((x - 540) / 540, -1, 1);
+  const E = (t, type, o = {}) => ev.push({ t: +t.toFixed(3), type, pan: 0, ...o });
+
+  // P1 1919
+  E(0.35, 'tag', { pan: -0.4 });
+  E(T.pushIn0, 'pageout', { d: 2.4 });
+  E(6.2, 'tag', { pan: -0.4 });
+  [0, 1, 2, 3, 4].forEach(k => E(T.snip19_0 + k * 0.44, 'snip', { pan: -0.3 }));
+  E(T.slip19, 'slip', { pan: -0.3 });
+  E(T.stamp19, 'stamp', { pan: -0.3 });
+  E(T.sack19, 'slap', { pan: 0.35 });
+  E(12.6, 'pop', { pan: 0.3 });
+
+  // P2 1929
+  E(T.p2out, 'slide', { d: 0.6 });
+  E(17.1, 'tag', { pan: -0.3 });
+  E(T.crash, 'rip', { d: 0.55, pan: 0.1 });
+  E(20.4, 'pop', { pan: 0.25 });
+
+  // P3 1933
+  E(T.p3out, 'whip', { d: 0.6 });
+  E(26.2, 'hop', { pan: -0.3 });
+  E(28.8, 'tag', { pan: -0.4 });
+  E(T.grab33, 'grab', { pan: 0.2 });
+  E(T.rip33, 'rip', { d: 0.45, pan: 0.2 });
+  E(T.rip33, 'slap', { pan: 0.2 });
+
+  // P4 1936-1938
+  E(T.p4out, 'drop', { d: 0.7 });
+  E(37.3, 'tag', { pan: -0.4 });
+  [0, 1, 2].forEach(k => E(T.rhCut + k * 0.22, 'snip', { pan: -0.2 }));
+  E(T.rhSlap, 'slap', { pan: -0.2 });
+  E(39.7, 'tag', { pan: -0.4 });
+  E(T.auSlap, 'slap', { pan: 0.1 });
+  E(42.2, 'tag', { pan: -0.4 });
+  [0, 1, 2].forEach(k => E(T.sdCut + k * 0.22, 'snip', { pan: 0.2 }));
+  E(T.sdSlap, 'slap', { pan: 0.2 });
+  E(45.1, 'pop', { pan: -0.45 });
+
+  // P5 1939 (dark serious panel — no comic pops!)
+  E(T.p5out, 'slide', { d: 0.55 });
+  E(48.5, 'tag', { pan: -0.2 });
+  E(T.hand39, 'handdown', { d: 2.0 });
+  E(T.press39, 'thunk', { pan: 0 });
+  E(T.curl39, 'curl', { d: 0.7 });
+  E(T.stamp39, 'stamp', { pan: 0 });
+
+  // P6 Rantai Luka
+  E(T.p6out, 'drop', { d: 0.7 });
+  E(T.tilt0, 'tilt', { d: T.tilt1 - T.tilt0 });
+  [T.lit1, T.lit2, T.lit3, T.lit4].forEach(lt => E(lt, 'pin', { pan: 0 }));
+  E(T.pin39 - 0.35, 'fly', { d: 0.35 });
+  E(T.pin39, 'pin', { pan: 0 });
+
+  // P7 Title Card
+  E(T.back0, 'pageout', { d: 0.8 });
+  E(T.title + 0.22, 'titleslap', { pan: 0.25 });
+
+  return ev.sort((a, b) => a.t - b.t);
+}
+
+async function boot() {
+  const [topo, index, words] = await Promise.all([
+    fetch('europe.json').then(r => r.json()),
+    fetch('parts/index.json').then(r => r.json()),
+    fetch('input/words.json').then(r => r.json()),
+  ]);
+  geo = decode(topo); idx = index; WORDS = words; CUES = buildCues(WORDS);
+
+  const names = [];
+  for (const sh of ['de', 'civ', 'uk']) idx[sh].parts.forEach(p => names.push(`${sh}_${p.id}`));
+  await Promise.all(names.map(n => new Promise((ok, no) => {
+    const i = new Image(); i.onload = () => { img[n] = i; ok(); }; i.onerror = no; i.src = `parts/${n}.png`;
+  })));
+
+  await Promise.all([
+    document.fonts.load('40px FellSC', 'jerman polandia austria'),
+    document.fonts.load('40px Fell', 'Reparasi Berat'),
+    document.fonts.load('26px FellIt', 'Perjanjian Versailles'),
+    document.fonts.load('40px Lilita', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,?!'),
+    document.fonts.load('54px OldStdB', '0123456789–'),
+    document.fonts.load('32px OldStd', '0123456789'),
+    document.fonts.load('italic 26px OldStdIt', '0123456789'),
+  ]);
+
+  paperTex = makePaper(W * MS, H * MS, 7);
+  {
+    const tp = canvas(1024, 1024), tg = tp.getContext('2d');
+    tg.fillStyle = '#ECE2CA'; tg.fillRect(0, 0, 1024, 1024);
+    tg.globalCompositeOperation = 'overlay'; tg.globalAlpha = 0.6; tg.drawImage(makePaper(1024, 1024, 21), 0, 0);
+    pagePat = MAIN.createPattern(tp, 'repeat');
+    const tb = canvas(1024, 1024), bg = tb.getContext('2d');
+    bg.fillStyle = C.table; bg.fillRect(0, 0, 1024, 1024);
+    bg.globalCompositeOperation = 'overlay'; bg.globalAlpha = 0.7; bg.drawImage(makePaper(1024, 1024, 33), 0, 0);
+    tablePat = MAIN.createPattern(tb, 'repeat');
+  }
+
+  MAP19 = bakeMap('1919');
+  MAP36 = bakeMap('1936');
+  MAPTALL = bakeMapTall();
+
+  // Bake paper patches from real map geometry
+  const rhBox = { x0: P(5.2, 52.1)[0], x1: P(8.5, 48.7)[0], y0: P(5.2, 52.1)[1], y1: P(8.5, 48.7)[1] };
+  PATCH.rhineland = bakePolyPatch(k => {
+    pathOf(geo['Germany'], k); k.clip('evenodd');
+    k.beginPath(); RH_POLY.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? k.lineTo(x, y) : k.moveTo(x, y); }); k.closePath();
+  }, rhBox, C.dePatch, 41, 'rhineland', P(6.9, 50.6), -70, 16);
+
+  const auBox = { x0: P(9.4, 49.2)[0], x1: P(17.4, 46.2)[0], y0: P(9.4, 49.2)[1], y1: P(17.4, 46.2)[1] };
+  PATCH.austria = bakePolyPatch(k => pathOf(geo['Austria'], k), auBox, C.dePatch, 42, 'austria', P(14.0, 47.5), -4, 18);
+
+  const sdBox = { x0: P(11.5, 51.5)[0], x1: P(18.4, 49.2)[0], y0: P(11.5, 51.5)[1], y1: P(18.4, 49.2)[1] };
+  PATCH.sudeten = bakePolyPatch(k => {
+    pathOf(geo['Czechia'], k); k.clip('evenodd');
+    k.beginPath(); SD_POLY.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? k.lineTo(x, y) : k.moveTo(x, y); }); k.closePath();
+  }, sdBox, C.dePatch, 43, 'sudeten', P(14.5, 50.5), -8, 15);
+
+  const plBox = { x0: P(13.8, 55.1)[0], x1: P(24.5, 48.8)[0], y0: P(13.8, 55.1)[1], y1: P(24.5, 48.8)[1] };
+  PATCH.poland = bakePolyPatch(k => pathOf(geo['Poland'], k), plBox, C.deDark, 44, 'polandia', P(19.2, 52.1), -2, 22);
+  PATCH.foldPoland = foldPieces(PATCH.poland, [-80, 30], [60, -140]);
+
+  MAP39Z = bakeMapPolandZoom(PATCH.poland.center, 2.15);
+
+  LAYER = canvas(W, H);
+  window.EV = buildEvents().filter(e => e.t >= FROM && e.t < TO).map(e => ({ ...e, t: +(e.t - FROM).toFixed(4) }));
+  window.render = t => renderFilm(t + FROM);
+  window.READY = true;
+}
+boot();
+</script>
+</body>
+</html>
