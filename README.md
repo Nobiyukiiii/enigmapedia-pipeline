@@ -1,7 +1,7 @@
 
 <div align="center">
 
-  <img src="assets/logo.png" width="190" alt="Enigmapedia Video Pipeline Logo">
+  <img src="assets/345f0412-3c31-40fb-9f51-6fd5f841c364.png" width="190" alt="Enigmapedia Video Pipeline Logo">
 
   <h1>Enigmapedia Video Pipeline</h1>
 
